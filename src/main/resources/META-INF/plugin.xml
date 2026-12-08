@@ -113,6 +113,18 @@
         <colorSettingsPage
                 implementation="io.github.black1552.php.PhpColorSettingsPage"/>
 
+        <!-- Code style: Settings | Editor | Code Style | Go / PHP, wired to Reformat Code -->
+        <langCodeStyleSettingsProvider
+                implementation="io.github.black1552.golang.codestyle.GoLanguageCodeStyleSettingsProvider"/>
+        <langCodeStyleSettingsProvider
+                implementation="io.github.black1552.php.codestyle.PhpLanguageCodeStyleSettingsProvider"/>
+        <formattingService
+                id="multiLanguage.goFormatting"
+                implementation="io.github.black1552.golang.format.GoFormattingService"/>
+        <formattingService
+                id="multiLanguage.phpFormatting"
+                implementation="io.github.black1552.php.format.PhpFormattingService"/>
+
         <!-- Live templates -->
         <liveTemplateContext
                 contextId="GO"

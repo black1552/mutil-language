@@ -51,6 +51,11 @@ third-party classes appear in navigation and completion.
 * **References** across the project, and **rename** with language-server correctness.
 * **Formatting and import organisation** via the language servers (`gofmt`/`gopls` for Go,
   Intelephense's formatter for PHP), with format-on-save support.
+* **Code Style settings** for Go and PHP under **Settings | Editor | Code Style** with
+  tabs/spaces, indent and continuation indent plus the standard spacing, wrapping and
+  blank-line options, and a preview. The configuration drives **Reformat Code**: Go is
+  formatted with `gofmt` when tabs are selected, and PHP (or space-based Go) uses a
+  brace-aware re-indenter that respects the configured indentation.
 * **Call hierarchy** and type hierarchy for Go.
 * **Run and test configurations** for Go (`go run`, `go build`, `go test`, `go vet`), with
   gutter icons next to `func main()`, tests, benchmarks, fuzz targets and examples.

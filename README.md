@@ -21,6 +21,9 @@ The full description, requirements and limitations live in [docs/DETAIL.md](docs
 - **External Libraries** for the Go module cache, vendor builds and Composer `vendor/`
 - Automatic language detection and language-server discovery; no manual server setup in the
   normal case
+- **Code Style pages for Go and PHP** (Settings | Editor | Code Style) wired to **Reformat
+  Code**: Go uses `gofmt` when tabs are selected, while PHP and space-based Go use a
+  brace-aware re-indenter driven by the configured indentation
 
 ## Requirements
 
