@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Multi Language",
+    "description": "为 Go 和 PHP 提供语言支持，包含代码智能、运行配置、格式化与调试集成。"
+  }
+}

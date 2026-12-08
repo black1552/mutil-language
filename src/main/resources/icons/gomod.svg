@@ -1,0 +1,13 @@
+<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+  <g fill="none" stroke="#E0A03C" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke-width="0.95">
+      <path d="M1.5 6.1H2.9"/>
+      <path d="M0.7 8H2.9"/>
+      <path d="M1.5 9.9H2.9"/>
+    </g>
+    <g stroke-width="1.35">
+      <path d="M7.8 6.35 A1.75 2.8 0 1 0 7.8 9.65 V8.05 H6.9"/>
+      <ellipse cx="12" cy="8" rx="1.75" ry="2.8"/>
+    </g>
+  </g>
+</svg>

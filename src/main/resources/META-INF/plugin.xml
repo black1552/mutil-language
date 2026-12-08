@@ -1,0 +1,292 @@
+<idea-plugin>
+    <id>io.github.black1552.multilanguage</id>
+    <name>Multi Language</name>
+    <vendor email="2819698567@qq.com">Multi Language</vendor>
+
+    <description><![CDATA[
+        <p><b>Multi Language</b> brings lightweight <b>Go</b> and <b>PHP</b> language support to
+        JetBrains IDEs that do not ship it (the free/unified IntelliJ IDEA, PyCharm, WebStorm,
+        PhpStorm Community-free setups, RubyMine, ...).</p>
+
+        <h3>Languages</h3>
+        <ul>
+            <li><b>Go</b> - syntax highlighting, comments, braces, live templates, run
+                configurations (<code>go run/build/test/vet</code>), gofmt/goimports, module cache
+                in External Libraries, and Delve debugging through the Debug Adapter Protocol.</li>
+            <li><b>PHP</b> - syntax highlighting, comments, braces, and code intelligence through
+                the <a href="https://intelephense.com/">Intelephense</a> language server (phpactor is
+                also supported on macOS/Linux).</li>
+        </ul>
+
+        <h3>Code intelligence</h3>
+        <p>Provided by the official language servers through LSP4IJ: completion, diagnostics,
+        hover, go to definition, find references, rename, formatting, imports, signature help,
+        folding, structure view, call hierarchy and inlay hints - as far as each server
+        implements them.</p>
+
+        <h3>Automatic language detection</h3>
+        <p>When a file is opened, the plugin detects whether it is Go (<code>.go</code>,
+        <code>go.mod</code>, <code>go.work</code>) or PHP (<code>.php</code>, <code>.phtml</code>)
+        and connects it to the matching language server automatically.</p>
+
+        <h3>Requirements</h3>
+        <ul>
+            <li>Go: a local Go toolchain and <code>gopls</code> (<code>go install
+                golang.org/x/tools/gopls@latest</code>).</li>
+            <li>PHP: a local PHP toolchain (8.1+) and
+                <code>intelephense</code> (<code>npm install -g intelephense</code>).</li>
+        </ul>
+
+        <h3>Scope</h3>
+        <p>This is a language-server based helper, not a replacement for GoLand or PhpStorm.
+        Features that need a compiler front end inside the IDE (full PSI/type system, deep
+        refactorings, code generation, framework-specific inspections, profiling, coverage UI)
+        are not included; where such depth is required, use GoLand or PhpStorm.</p>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.redhat.devtools.lsp4ij</depends>
+
+    <!-- The official Go/PHP plugins register the same languages and file extensions. With both
+         loaded the platform picks a winner for *.go / *.php arbitrarily, so let the IDE refuse
+         the combination instead. This plugin exists for the IDEs those plugins cannot be
+         installed in. -->
+    <incompatible-with>org.jetbrains.plugins.go</incompatible-with>
+    <incompatible-with>com.jetbrains.php</incompatible-with>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- File types -->
+        <fileType
+                name="Go"
+                language="Go"
+                extensions="go"
+                implementationClass="io.github.black1552.golang.lang.GoFileType"
+                fieldName="INSTANCE"/>
+        <fileType
+                name="Go module"
+                language="go.mod"
+                fileNames="go.mod"
+                implementationClass="io.github.black1552.golang.lang.GoModFileType"
+                fieldName="INSTANCE"/>
+        <fileType
+                name="Go workspace"
+                language="go.work"
+                fileNames="go.work"
+                implementationClass="io.github.black1552.golang.lang.GoWorkFileType"
+                fieldName="INSTANCE"/>
+        <fileType
+                name="PHP"
+                language="PHP"
+                extensions="php;phtml"
+                implementationClass="io.github.black1552.php.PhpFileType"
+                fieldName="INSTANCE"/>
+
+        <!-- Lexing / PSI -->
+        <lang.parserDefinition
+                language="Go"
+                implementationClass="io.github.black1552.golang.lang.GoParserDefinition"/>
+        <lang.parserDefinition
+                language="go.mod"
+                implementationClass="io.github.black1552.golang.lang.GoModParserDefinition"/>
+        <lang.parserDefinition
+                language="go.work"
+                implementationClass="io.github.black1552.golang.lang.GoWorkParserDefinition"/>
+        <lang.parserDefinition
+                language="PHP"
+                implementationClass="io.github.black1552.php.PhpParserDefinition"/>
+
+        <!-- Colouring -->
+        <lang.syntaxHighlighterFactory
+                language="Go"
+                implementationClass="io.github.black1552.golang.highlight.GoSyntaxHighlighterFactory"/>
+        <lang.syntaxHighlighterFactory
+                language="go.mod"
+                implementationClass="io.github.black1552.golang.highlight.GoModSyntaxHighlighterFactory"/>
+        <lang.syntaxHighlighterFactory
+                language="go.work"
+                implementationClass="io.github.black1552.golang.highlight.GoWorkSyntaxHighlighterFactory"/>
+        <lang.syntaxHighlighterFactory
+                language="PHP"
+                implementationClass="io.github.black1552.php.PhpSyntaxHighlighterFactory"/>
+        <colorSettingsPage
+                implementation="io.github.black1552.golang.highlight.GoColorSettingsPage"/>
+        <colorSettingsPage
+                implementation="io.github.black1552.php.PhpColorSettingsPage"/>
+
+        <!-- Live templates -->
+        <liveTemplateContext
+                contextId="GO"
+                implementation="io.github.black1552.golang.templates.GoTemplateContextType"/>
+        <defaultLiveTemplates file="liveTemplates/Go.xml"/>
+
+        <!-- Editor behaviour -->
+        <lang.commenter language="Go" implementationClass="io.github.black1552.golang.editor.GoCommenter"/>
+        <lang.commenter language="go.mod" implementationClass="io.github.black1552.golang.editor.GoModCommenter"/>
+        <lang.commenter language="go.work" implementationClass="io.github.black1552.golang.editor.GoModCommenter"/>
+        <lang.commenter language="PHP" implementationClass="io.github.black1552.php.PhpCommenter"/>
+        <lang.braceMatcher language="Go" implementationClass="io.github.black1552.golang.editor.GoBraceMatcher"/>
+        <lang.braceMatcher language="go.mod" implementationClass="io.github.black1552.golang.editor.GoModBraceMatcher"/>
+        <lang.braceMatcher language="go.work" implementationClass="io.github.black1552.golang.editor.GoWorkBraceMatcher"/>
+        <lang.braceMatcher language="PHP" implementationClass="io.github.black1552.php.PhpBraceMatcher"/>
+        <lang.quoteHandler language="Go" implementationClass="io.github.black1552.golang.editor.GoQuoteHandler"/>
+        <gotoDeclarationHandler
+                order="first"
+                implementation="io.github.black1552.golang.editor.GoGotoDeclarationHandler"/>
+        <elementDescriptionProvider
+                order="first"
+                implementation="io.github.black1552.golang.editor.GoUsageTypeDescriptionProvider"/>
+
+        <!-- LSP features bound to a contributed language explicitly -->
+        <lang.foldingBuilder
+                language="Go"
+                implementationClass="com.redhat.devtools.lsp4ij.features.foldingRange.LSPFoldingRangeBuilder"
+                order="first"/>
+        <lang.foldingBuilder
+                language="go.mod"
+                implementationClass="com.redhat.devtools.lsp4ij.features.foldingRange.LSPFoldingRangeBuilder"
+                order="first"/>
+        <lang.foldingBuilder
+                language="go.work"
+                implementationClass="com.redhat.devtools.lsp4ij.features.foldingRange.LSPFoldingRangeBuilder"
+                order="first"/>
+        <lang.foldingBuilder
+                language="PHP"
+                implementationClass="com.redhat.devtools.lsp4ij.features.foldingRange.LSPFoldingRangeBuilder"
+                order="first"/>
+        <codeInsight.parameterInfo
+                language="Go"
+                implementationClass="com.redhat.devtools.lsp4ij.features.signatureHelp.LSPParameterInfoHandler"/>
+        <codeInsight.parameterInfo
+                language="PHP"
+                implementationClass="com.redhat.devtools.lsp4ij.features.signatureHelp.LSPParameterInfoHandler"/>
+        <lang.psiStructureViewFactory
+                language="Go"
+                implementationClass="com.redhat.devtools.lsp4ij.features.documentSymbol.LSPDocumentSymbolStructureViewFactory"/>
+        <lang.psiStructureViewFactory
+                language="go.mod"
+                implementationClass="com.redhat.devtools.lsp4ij.features.documentSymbol.LSPDocumentSymbolStructureViewFactory"/>
+        <lang.psiStructureViewFactory
+                language="go.work"
+                implementationClass="com.redhat.devtools.lsp4ij.features.documentSymbol.LSPDocumentSymbolStructureViewFactory"/>
+        <lang.psiStructureViewFactory
+                language="PHP"
+                implementationClass="com.redhat.devtools.lsp4ij.features.documentSymbol.LSPDocumentSymbolStructureViewFactory"/>
+        <callHierarchyProvider
+                language="Go"
+                implementationClass="com.redhat.devtools.lsp4ij.features.callHierarchy.LSPCallHierarchyProvider"/>
+        <callHierarchyProvider
+                language="PHP"
+                implementationClass="com.redhat.devtools.lsp4ij.features.callHierarchy.LSPCallHierarchyProvider"/>
+        <typeHierarchyProvider
+                language="Go"
+                implementationClass="com.redhat.devtools.lsp4ij.features.typeHierarchy.LSPTypeHierarchyProvider"/>
+        <codeBlockProvider
+                language="Go"
+                implementationClass="com.redhat.devtools.lsp4ij.features.codeBlockProvider.LSPCodeBlockProvider"
+                order="first"/>
+        <codeBlockProvider
+                language="PHP"
+                implementationClass="com.redhat.devtools.lsp4ij.features.codeBlockProvider.LSPCodeBlockProvider"
+                order="first"/>
+
+        <!-- Running Go -->
+        <configurationType implementation="io.github.black1552.golang.run.GoRunConfigurationType"/>
+        <runConfigurationProducer implementation="io.github.black1552.golang.run.GoRunConfigurationProducer"/>
+        <runLineMarkerContributor
+                language="Go"
+                implementationClass="io.github.black1552.golang.run.GoRunLineMarkerContributor"/>
+
+        <!-- Language detection after startup: go vs php -->
+        <postStartupActivity implementation="io.github.black1552.detect.LanguageDetectActivity"/>
+
+        <!-- Plumbing -->
+        <notificationGroup id="Multi Language" displayType="BALLOON"/>
+        <applicationConfigurable
+                parentId="language"
+                id="io.github.black1552.golang.settings"
+                displayName="Go"
+                instance="io.github.black1552.golang.settings.GoConfigurable"/>
+        <postStartupActivity implementation="io.github.black1552.golang.lsp.GoStartupActivity"/>
+        <editorNotificationProvider
+                implementation="io.github.black1552.golang.lsp.GoSetupNotificationProvider"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
+        <server
+                id="gopls"
+                name="gopls"
+                factoryClass="io.github.black1552.golang.lsp.GoplsServerFactory">
+            <description><![CDATA[
+                The <a href="https://pkg.go.dev/golang.org/x/tools/gopls">gopls</a> language server, started by the
+                Multi Language plugin. Configure it in <b>Settings | Languages &amp; Frameworks | Go</b>.
+            ]]></description>
+        </server>
+        <server
+                id="php-language-server"
+                name="PHP Language Server"
+                factoryClass="io.github.black1552.php.PhpLanguageServerFactory">
+            <description><![CDATA[
+                The PHP language server started by the Multi Language plugin. Intelephense is
+                preferred (<code>npm install -g intelephense</code>); phpactor
+                (<code>composer global require phpactor/phpactor</code>) is used on macOS/Linux when
+                Intelephense is not installed.
+            ]]></description>
+        </server>
+
+        <languageMapping language="Go" serverId="gopls" languageId="go"/>
+        <languageMapping language="go.mod" serverId="gopls" languageId="go.mod"/>
+        <languageMapping language="go.work" serverId="gopls" languageId="go.work"/>
+        <languageMapping language="PHP" serverId="php-language-server" languageId="php"/>
+    </extensions>
+
+    <actions>
+        <group id="io.github.black1552.golang.GoToolsGroup" text="Multi Language" popup="true">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <action
+                    id="io.github.black1552.golang.InstallGopls"
+                    class="io.github.black1552.golang.actions.InstallGoplsAction"
+                    text="Install or Update gopls"
+                    description="Run go install golang.org/x/tools/gopls@latest"/>
+            <action
+                    id="io.github.black1552.golang.RestartGopls"
+                    class="io.github.black1552.golang.actions.RestartGoplsAction"
+                    text="Restart gopls Language Server"
+                    description="Stop and start the Go language server for this project"/>
+            <action
+                    id="io.github.black1552.golang.GoModTidy"
+                    class="io.github.black1552.golang.actions.GoModTidyAction"
+                    text="go mod tidy"
+                    description="Download missing modules and remove unused ones for this module"/>
+            <action
+                    id="io.github.black1552.golang.GoGenerate"
+                    class="io.github.black1552.golang.actions.GoGenerateAction"
+                    text="go generate ./..."
+                    description="Run go generate for all packages in this module"/>
+            <action
+                    id="io.github.black1552.golang.GoVet"
+                    class="io.github.black1552.golang.actions.GoVetAction"
+                    text="go vet ./..."
+                    description="Run go vet for all packages in this module"/>
+            <action
+                    id="io.github.black1552.golang.GoFmt"
+                    class="io.github.black1552.golang.actions.GoFmtAction"
+                    text="gofmt current file"
+                    description="Format the current Go file with gofmt"/>
+            <action
+                    id="io.github.black1552.golang.GoImports"
+                    class="io.github.black1552.golang.actions.GoImportsAction"
+                    text="goimports current file"
+                    description="Format the current Go file and organize imports with goimports"/>
+            <action
+                    id="io.github.black1552.golang.GoDebug"
+                    class="io.github.black1552.golang.actions.GoDebugAction"
+                    text="Debug with Delve (DAP)"
+                    description="Create and select a Delve Debug Adapter Protocol configuration for the current Go file"/>
+            <action
+                    id="io.github.black1552.golang.RefreshGoDependencies"
+                    class="io.github.black1552.golang.actions.RefreshGoDependenciesAction"
+                    text="Refresh Dependencies (Go modules / PHP vendor)"
+                    description="Rebuild the External Libraries entries for Go modules and composer vendor"/>
+        </group>
+    </actions>
+</idea-plugin>
