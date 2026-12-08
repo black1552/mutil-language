@@ -28,7 +28,7 @@ if (!fs.existsSync(absolute)) {
 const body = new FormData()
 body.append('xmlId', process.env.MARKETPLACE_XML_ID ?? 'io.github.black1552.multilanguage')
 body.append(
-    'pluginFile',
+    'file',
     new Blob([fs.readFileSync(absolute)], { type: 'application/zip' }),
     path.basename(absolute),
 )
