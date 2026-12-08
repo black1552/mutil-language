@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "io.github.black1552"
-version = "0.2.0"
+version = "0.2.1"
 
 kotlin {
     // Pin the toolchain rather than inheriting it. The IntelliJ Platform plugin otherwise
@@ -57,6 +57,10 @@ dependencies {
         // gopls is driven through LSP4IJ, so we compile against it and drop it
         // into the sandbox used by `runIde`.
         plugin("com.redhat.devtools.lsp4ij", providers.gradleProperty("lsp4ijVersion").get())
+
+        // Optional integration: compile against Rainbow Brackets Lite's BracePairProvider API.
+        // The plugin is not bundled; plugin.xml only declares an optional <depends>.
+        plugin("izhangzhihao.rainbow.brackets.lite", "1.3.0")
 
         pluginVerifier()
     }

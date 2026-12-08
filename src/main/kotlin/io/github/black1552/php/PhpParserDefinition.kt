@@ -14,6 +14,7 @@ import com.intellij.psi.PsiFile
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IFileElementType
 import com.intellij.psi.tree.TokenSet
+import io.github.black1552.lang.BracketNestingParser
 
 /** PSI file for PHP; the tree below it is intentionally flat. */
 class PhpPsiFile(
@@ -38,14 +39,14 @@ class PhpParserDefinition : ParserDefinition {
 
     override fun createLexer(project: Project?): Lexer = PhpLexer()
 
-    override fun createParser(project: Project?): PsiParser = PsiParser { root, builder ->
-        val rootMarker = builder.mark()
-        while (!builder.eof()) {
-            builder.advanceLexer()
-        }
-        rootMarker.done(root)
-        builder.treeBuilt
-    }
+    override fun createParser(project: Project?): PsiParser = BracketNestingParser(
+        mapOf(
+            PhpTokenTypes.LPAREN to PhpTokenTypes.RPAREN,
+            PhpTokenTypes.LBRACKET to PhpTokenTypes.RBRACKET,
+            PhpTokenTypes.LBRACE to PhpTokenTypes.RBRACE,
+        ),
+        PhpTokenTypes.PAIR,
+    )
 
     override fun getFileNodeType(): IFileElementType = PhpTokenTypes.FILE
 

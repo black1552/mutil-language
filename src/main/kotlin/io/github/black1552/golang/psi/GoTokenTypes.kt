@@ -33,6 +33,9 @@ class GoTokenTypes(private val language: Language) {
     val LBRACKET: IElementType = t("LBRACKET")
     val RBRACKET: IElementType = t("RBRACKET")
 
+    /** Composite node that wraps a balanced bracket pair for PSI-aware integrations. */
+    val PAIR: IElementType = t("BRACKET_PAIR")
+
     val COMMENTS: TokenSet = TokenSet.create(LINE_COMMENT, BLOCK_COMMENT)
     val STRINGS: TokenSet = TokenSet.create(STRING, RAW_STRING, CHAR)
 }

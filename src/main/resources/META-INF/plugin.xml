@@ -46,6 +46,8 @@
 
     <depends>com.intellij.modules.platform</depends>
     <depends>com.redhat.devtools.lsp4ij</depends>
+    <!-- Optional: third-party plugin, loaded only when installed. -->
+    <depends optional="true" config-file="rainbow-brackets.xml">izhangzhihao.rainbow.brackets.lite</depends>
 
     <!-- The official Go/PHP plugins register the same languages and file extensions. With both
          loaded the platform picks a winner for *.go / *.php arbitrarily, so let the IDE refuse

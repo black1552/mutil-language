@@ -43,6 +43,9 @@ object PhpTokenTypes {
 
     // Operators and punctuation.
     val OPERATOR: IElementType = t("OPERATOR")
+    /** Composite node that wraps a balanced bracket pair for PSI-aware integrations. */
+    val PAIR: IElementType = t("BRACKET_PAIR")
+
     val LPAREN: IElementType = t("LPAREN")
     val RPAREN: IElementType = t("RPAREN")
     val LBRACE: IElementType = t("LBRACE")

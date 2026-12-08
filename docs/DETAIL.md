@@ -65,6 +65,11 @@ third-party classes appear in navigation and completion.
 * **External Libraries** for the Go module cache (`go list -m -json all`), the vendor
   directory in vendor builds, and Composer `vendor/` directories, so dependencies are
   visible in the Project view.
+* **Rainbow Brackets Lite integration**: when Rainbow Brackets Lite is installed, the
+  brackets in Go and PHP files are coloured with the same nesting-based rainbow
+  scheme as in Java/Kotlin. The plugin contributes the bracket pairs through Rainbow's
+  optional extension point and produces a bracket-nested PSI tree for these languages;
+  without Rainbow installed nothing changes.
 * **Custom file icons** for Go and PHP files that read clearly at 16 × 16 and 40 × 40.
 * **Automatic language detection**: files are mapped to the right language by extension
   and file name, and language servers start on demand — no manual server setup, template

@@ -16,6 +16,7 @@ import com.intellij.psi.tree.IFileElementType
 import com.intellij.psi.tree.TokenSet
 import io.github.black1552.golang.lang.GoDialect
 import io.github.black1552.golang.lexer.GoLexer
+import io.github.black1552.lang.BracketNestingParser
 
 /** PSI file for every dialect; the tree below it is intentionally flat. */
 class GoPsiFile(
@@ -43,14 +44,14 @@ abstract class GoParserDefinitionBase(
 
     override fun createLexer(project: Project?): Lexer = GoLexer(dialect)
 
-    override fun createParser(project: Project?): PsiParser = PsiParser { root, builder ->
-        val rootMarker = builder.mark()
-        while (!builder.eof()) {
-            builder.advanceLexer()
-        }
-        rootMarker.done(root)
-        builder.treeBuilt
-    }
+    override fun createParser(project: Project?): PsiParser = BracketNestingParser(
+        mapOf(
+            dialect.tokens.LPAREN to dialect.tokens.RPAREN,
+            dialect.tokens.LBRACKET to dialect.tokens.RBRACKET,
+            dialect.tokens.LBRACE to dialect.tokens.RBRACE,
+        ),
+        dialect.tokens.PAIR,
+    )
 
     override fun getFileNodeType(): IFileElementType = dialect.tokens.FILE
 

@@ -1,0 +1,13 @@
+<idea-plugin>
+    <!-- Loaded only when Rainbow Brackets Lite is installed (optional <depends>).
+         Supplies the bracket pairs for the Go and PHP languages contributed by this plugin,
+         so Rainbow can colour their brackets like it does for Java/Kotlin/etc. -->
+    <extensions defaultExtensionNs="izhangzhihao.rainbow.brackets.lite">
+        <bracePairProvider
+                language="Go"
+                implementationClass="io.github.black1552.golang.integration.GoRainbowBracePairProvider"/>
+        <bracePairProvider
+                language="PHP"
+                implementationClass="io.github.black1552.php.integration.PhpRainbowBracePairProvider"/>
+    </extensions>
+</idea-plugin>

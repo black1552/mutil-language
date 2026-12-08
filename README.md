@@ -19,6 +19,9 @@ The full description, requirements and limitations live in [docs/DETAIL.md](docs
   to `func main()`, tests, benchmarks, fuzz targets and examples
 - Debugging for Go through the LSP4IJ Debug Adapter Protocol and **Delve** (`dlv dap`)
 - **External Libraries** for the Go module cache, vendor builds and Composer `vendor/`
+- **Rainbow Brackets Lite integration**: when that plugin is installed, Go and PHP
+  brackets get the same rainbow colouring as in Java/Kotlin (the PSI produced for the
+  two languages is bracket-nested so Rainbow can compute nesting levels)
 - Automatic language detection and language-server discovery; no manual server setup in the
   normal case
 - **Code Style pages for Go and PHP** (Settings | Editor | Code Style) wired to **Reformat
