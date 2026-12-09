@@ -115,3 +115,7 @@ Apache-2.0. The code is based on the Apache-2.0 licensed
 the upstream Apache-2.0 licensed "Go Language Helper" project (attribution, not part of this package namespace); see the LICENSE file. See the
 `LICENSE` file in the project root for the full text. gopls, Go, PHP, Intelephense, phpactor and Delve
 are separate projects with their own licences and are not redistributed with this plugin.
+
+* The Go gopher in `icons/go.svg` is the Go gopher by Renée French,
+  licensed under the Creative Commons Attribution 3.0 License; source:
+  <https://golang.google.cn/images/favicon-gopher.svg>.
