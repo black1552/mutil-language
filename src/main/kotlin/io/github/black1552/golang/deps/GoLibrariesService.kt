@@ -10,26 +10,27 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.LibraryOrderEntry
 import com.intellij.openapi.roots.ModuleRootManager
 import com.intellij.openapi.roots.OrderRootType
+import com.intellij.openapi.roots.libraries.Library
 import com.intellij.openapi.roots.libraries.LibraryTable
 import com.intellij.openapi.vfs.VfsUtilCore
 import io.github.black1552.golang.lsp.GoToolchain
 import java.io.File
 
 /**
- * Publishes Go module sources, GOROOT sources and the Composer `vendor/` directory to the
- * IntelliJ project model as libraries, so they are listed under External Libraries.
+ * Publishes Go modules and the Composer `vendor/` directory to the IntelliJ project model, so
+ * they are listed under External Libraries.
  *
- * The libraries live on a **persistent** module. A non-persistent module is invisible to the
- * Project view's External Libraries node, which is why the earlier attempt did not display.
- * When the project already has a module (for example the module IntelliJ creates when opening
- * a directory), the libraries are attached to it instead of adding a second module.
+ * One **library per Go module** is created, named exactly as the module appears in `go.mod`:
+ * `github.com/gogf/gf/v2@v2.10.5`. The library table lives on a persistent module (a
+ * non-persistent module is invisible to the Project view) and every directory is registered
+ * as both a CLASSES and a SOURCES root (External Libraries renders CLASSES roots).
  */
 object GoLibrariesService {
 
     private val LOG = logger<GoLibrariesService>()
 
     const val MODULE_NAME: String = "multi-language-dependencies"
-    const val GO_MODULES_LIBRARY: String = "Go Modules"
+    const val LEGACY_GO_MODULES_LIBRARY: String = "Go Modules"
     const val GO_SDK_LIBRARY: String = "Go SDK"
     const val PHP_VENDOR_LIBRARY: String = "PHP Vendor"
 
@@ -64,33 +65,92 @@ object GoLibrariesService {
 
     private fun apply(project: Project, layout: GoDependencyLayout) {
         val module = ensureModule(project) ?: return
-        if (layout.moduleSourceDirs.isNotEmpty()) {
-            replaceLibrary(module, GO_MODULES_LIBRARY, layout.moduleSourceDirs)
-        }
-        layout.goRootSources?.let { replaceLibrary(module, GO_SDK_LIBRARY, listOf(it)) }
-        if (layout.phpVendorDirs.isNotEmpty()) {
-            replaceLibrary(module, PHP_VENDOR_LIBRARY, layout.phpVendorDirs)
-        }
+        val rootModel = ModuleRootManager.getInstance(module).modifiableModel
+        var tableModel: LibraryTable.ModifiableModel? = null
+        try {
+            tableModel = rootModel.moduleLibraryTable.modifiableModel
 
-        // Log the committed model so External Libraries can be verified from idea.log without
-        // a screenshot: the module's library table and its library order entries.
-        val readModel = ModuleRootManager.getInstance(module).modifiableModel
-        val libraries = try {
-            readModel.moduleLibraryTable.libraries
-                .joinToString { library -> "${library.name}(${library.getUrls(OrderRootType.SOURCES).size})" }
-        } finally {
-            readModel.dispose()
+            // The previous plugin version used one aggregate library called "Go Modules".
+            tableModel.getLibraryByName(LEGACY_GO_MODULES_LIBRARY)?.let { tableModel!!.removeLibrary(it) }
+
+            val desiredModules = layout.modules.associateBy { it.libraryName }
+            for ((name, goModule) in desiredModules) {
+                replaceLibrary(tableModel, name, listOf(goModule.dir))
+            }
+
+            // Drop stale module libraries from earlier runs (module no longer required).
+            val stale = tableModel.libraries.asSequence()
+                .filter { library ->
+                    val name = library.name
+                    name != GO_SDK_LIBRARY && name != PHP_VENDOR_LIBRARY && name !in desiredModules
+                }
+                .filter { looksLikeGoModuleLibrary(it) }
+                .toList()
+            for (library in stale) {
+                tableModel.removeLibrary(library)
+            }
+
+            if (layout.goRootSources != null) {
+                replaceLibrary(tableModel, GO_SDK_LIBRARY, listOf(layout.goRootSources))
+            } else {
+                tableModel.getLibraryByName(GO_SDK_LIBRARY)?.let { tableModel!!.removeLibrary(it) }
+            }
+            if (layout.phpVendorDirs.isNotEmpty()) {
+                replaceLibrary(tableModel, PHP_VENDOR_LIBRARY, layout.phpVendorDirs)
+            } else {
+                tableModel.getLibraryByName(PHP_VENDOR_LIBRARY)?.let { tableModel!!.removeLibrary(it) }
+            }
+
+            val libraryNames = tableModel.libraries.map { it.name }
+            tableModel.commit()
+            tableModel = null
+            rootModel.commit()
+
+            val entries = ModuleRootManager.getInstance(module).orderEntries
+                .filterIsInstance<LibraryOrderEntry>()
+                .size
+            LOG.info(
+                "External Libraries updated in module '${module.name}': " +
+                    "${layout.modules.size} Go module librar(ies) named as in go.mod" +
+                    (layout.goRootSources?.let { ", '$GO_SDK_LIBRARY'" } ?: "") +
+                    (if (layout.phpVendorDirs.isNotEmpty()) ", '$PHP_VENDOR_LIBRARY'" else "") +
+                    "; libraries=${libraryNames.size} ${libraryNames.take(5)}${if (libraryNames.size > 5) " ..." else ""}" +
+                    "; order entries=$entries",
+            )
+        } catch (t: Throwable) {
+            tableModel?.dispose()
+            rootModel.dispose()
+            throw t
         }
-        val entries = ModuleRootManager.getInstance(module).orderEntries
-            .filterIsInstance<LibraryOrderEntry>()
-            .joinToString { entry -> entry.libraryName ?: "?" }
-        LOG.info(
-            "External Libraries updated in module '${module.name}': " +
-                "${layout.moduleSourceDirs.size} Go module directories in '$GO_MODULES_LIBRARY'" +
-                (layout.goRootSources?.let { ", GOROOT in '$GO_SDK_LIBRARY'" } ?: "") +
-                (if (layout.phpVendorDirs.isNotEmpty()) ", ${layout.phpVendorDirs.size} PHP vendor in '$PHP_VENDOR_LIBRARY'" else "") +
-                "; libraries [$libraries]; order entries [$entries]",
-        )
+    }
+
+    private fun looksLikeGoModuleLibrary(library: Library?): Boolean {
+        if (library == null) return false
+        val name = library.name ?: return false
+        if (!name.contains("@v")) return false
+        val urls = library.getUrls(OrderRootType.CLASSES) + library.getUrls(OrderRootType.SOURCES)
+        return urls.any { url ->
+            url.contains("/pkg/mod/") || url.contains("\\pkg\\mod\\")
+        }
+    }
+
+    private fun replaceLibrary(
+        tableModel: LibraryTable.ModifiableModel,
+        name: String,
+        roots: List<File>,
+    ) {
+        val wanted = roots.map { VfsUtilCore.pathToUrl(it.absolutePath) }.distinct()
+        val library = tableModel.getLibraryByName(name) ?: tableModel.createLibrary(name)
+        val libraryModel = library.modifiableModel
+        try {
+            for (rootType in listOf(OrderRootType.CLASSES, OrderRootType.SOURCES)) {
+                val current = libraryModel.getUrls(rootType).toSet()
+                (current - wanted.toSet()).forEach { libraryModel.removeRoot(it, rootType) }
+                (wanted.toSet() - current).forEach { libraryModel.addRoot(it, rootType) }
+            }
+        } finally {
+            libraryModel.commit()
+        }
     }
 
     private fun ensureModule(project: Project): Module? {
@@ -115,35 +175,6 @@ object GoLibrariesService {
         } catch (t: Throwable) {
             LOG.warn("Could not create the '$MODULE_NAME' module in ${project.name}", t)
             null
-        }
-    }
-
-    private fun replaceLibrary(module: Module, name: String, roots: List<File>) {
-        val wanted = roots.map { VfsUtilCore.pathToUrl(it.absolutePath) }.distinct()
-        val rootModel = ModuleRootManager.getInstance(module).modifiableModel
-        var tableModel: LibraryTable.ModifiableModel? = null
-        try {
-            tableModel = rootModel.moduleLibraryTable.modifiableModel
-            val library = tableModel.getLibraryByName(name) ?: tableModel.createLibrary(name)
-            val libraryModel = library.modifiableModel
-            // The Project view's "External Libraries" node only renders CLASSES roots; a
-            // library with SOURCES roots only is silently invisible there. Register every
-            // directory as both a class root (so the tree shows it) and a source root (so
-            // navigation and sources still work), which is what GoLand does for the module
-            // cache.
-            for (rootType in listOf(OrderRootType.CLASSES, OrderRootType.SOURCES)) {
-                val current = libraryModel.getUrls(rootType).toSet()
-                (current - wanted.toSet()).forEach { libraryModel.removeRoot(it, rootType) }
-                (wanted.toSet() - current).forEach { libraryModel.addRoot(it, rootType) }
-            }
-            libraryModel.commit()
-            tableModel.commit()
-            tableModel = null
-            rootModel.commit()
-        } catch (t: Throwable) {
-            tableModel?.dispose()
-            rootModel.dispose()
-            throw t
         }
     }
 }

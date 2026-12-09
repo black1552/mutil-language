@@ -64,7 +64,8 @@ third-party classes appear in navigation and completion.
   and the call stack work in the IDE's own debugger UI.
 * **External Libraries** for the Go module cache (`go list -m -json all`), the vendor
   directory in vendor builds, and Composer `vendor/` directories, so dependencies are
-  visible in the Project view.
+  visible in the Project view. Go dependencies are published as one library per module,
+  named exactly as in `go.mod` - e.g. `github.com/gogf/gf/v2@v2.10.5`.
 * **Rainbow Brackets Lite integration**: when Rainbow Brackets Lite is installed, the
   brackets in Go and PHP files are coloured with the same nesting-based rainbow
   scheme as in Java/Kotlin. The plugin contributes the bracket pairs through Rainbow's

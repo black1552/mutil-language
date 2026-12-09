@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "io.github.black1552"
-version = "0.2.7"
+version = "0.2.8"
 
 kotlin {
     // Pin the toolchain rather than inheriting it. The IntelliJ Platform plugin otherwise
