@@ -34,6 +34,31 @@ object GoLibrariesService {
     const val GO_SDK_LIBRARY: String = "Go SDK"
     const val PHP_VENDOR_LIBRARY: String = "PHP Vendor"
 
+    /** How long to wait before the second, post-initialisation sync. */
+    private const val SETTLE_DELAY_MS: Long = 10_000
+
+    /**
+     * Startup entry point: publishes the libraries now and then once more after the project
+     * model has settled.
+     *
+     * The first sync can run while the project is still initialising (Project View init,
+     * workspace-model sync are logged right after it); a later model reload may then redraw
+     * External Libraries from the state before the libraries were added, which looks like the
+     * tree "flashing" and losing the entries. Re-applying after a short delay makes the
+     * libraries stick in the final model without the user having to reload the project.
+     */
+    fun scheduleStartupSync(project: Project) {
+        scheduleSync(project)
+        ApplicationManager.getApplication().executeOnPooledThread {
+            try {
+                Thread.sleep(SETTLE_DELAY_MS)
+            } catch (_: InterruptedException) {
+                return@executeOnPooledThread
+            }
+            if (!project.isDisposed) scheduleSync(project)
+        }
+    }
+
     /** Rebuilds the libraries on a pooled thread and commits the model under a write action. */
     fun scheduleSync(project: Project) {
         ApplicationManager.getApplication().executeOnPooledThread {

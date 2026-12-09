@@ -24,7 +24,7 @@ class LanguageDetectActivity : ProjectActivity {
 
         // External Libraries: Go modules + GOROOT (when a Go toolchain is present) and the
         // Composer vendor directory (when this is a PHP project). Runs for both languages.
-        GoLibrariesService.scheduleSync(project)
+        GoLibrariesService.scheduleStartupSync(project)
 
         project.messageBus.connect(project).subscribe(
             FileEditorManagerListener.FILE_EDITOR_MANAGER,
