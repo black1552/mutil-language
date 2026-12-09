@@ -4,20 +4,29 @@ import com.intellij.openapi.editor.colors.TextAttributesKey
 import com.intellij.psi.PsiFile
 import com.redhat.devtools.lsp4ij.features.semanticTokens.DefaultSemanticTokensColorsProvider
 import com.redhat.devtools.lsp4ij.features.semanticTokens.SemanticTokensHighlightingColors
+import io.github.black1552.golang.highlight.GoColors
+import io.github.black1552.golang.lang.GoLanguage
+import io.github.black1552.php.PhpColors
+import io.github.black1552.php.PhpLanguage
 
 /**
- * Paints semantic occurrences of functions and methods with the same colour as their
- * **declaration** in Go and PHP files.
+ * Unifies the colours of Go/PHP semantic tokens.
  *
- * LSP4IJ's default semantic-token colours distinguish calls (`LSP_FUNCTION` / `LSP_METHOD`)
- * from declarations (`LSP_FUNCTION_DECLARATION` / `LSP_METHOD_DECLARATION`), which is why a
- * function could look different where it was declared and where it was called. The Go and PHP
- * language servers emit the semantic token type `function` / `method` for both, so mapping
- * both to the declaration key makes calls and definitions match while leaving every other
- * semantic token type untouched (types, variables, keywords, ...).
+ * Two sources of colouring overlap in these files: the plugin's own syntax highlighter and
+ * the language server's semantic tokens (applied by LSP4IJ). LSP4IJ paints semantic
+ * `keyword` tokens with its own `LSP_KEYWORD` colour, which is a different theme entry from
+ * the syntax highlighter's keyword colour - so keywords such as `func`/`function` could
+ * appear in a different colour than the other keywords (and function calls looked different
+ * from their declarations).
  *
- * Registered for the `gopls` and `php-language-server` servers through LSP4IJ's
- * `semanticTokensColorsProvider` extension point.
+ * This provider, registered for the `gopls` and `php-language-server` servers:
+ *
+ *  - maps semantic `keyword` / `modifier` tokens to the language's normal keyword colour
+ *    (the same [TextAttributesKey] the syntax highlighter uses for `func`/`function`), so
+ *    every keyword uses the current "func keyword" colour from the active colour scheme;
+ *  - maps semantic `function` / `method` tokens to the declaration colour, so calls and
+ *    definitions match;
+ *  - leaves every other token type (types, variables, strings, ...) to LSP4IJ's defaults.
  */
 class FunctionDeclarationColorsProvider : DefaultSemanticTokensColorsProvider() {
 
@@ -28,6 +37,18 @@ class FunctionDeclarationColorsProvider : DefaultSemanticTokensColorsProvider() 
     ): TextAttributesKey? = when (tokenType) {
         "function" -> SemanticTokensHighlightingColors.FUNCTION_DECLARATION
         "method" -> SemanticTokensHighlightingColors.METHOD_DECLARATION
+        "keyword", "modifier" -> keywordColorOf(file)
         else -> super.getTextAttributesKey(tokenType, tokenModifiers, file)
+    }
+
+    /**
+     * The syntax highlighter's keyword key for the file's language - exactly the key that
+     * colours `func` (Go) / `function` (PHP), resolved through the user's active colour
+     * scheme, so "all keywords = func colour" follows the theme automatically.
+     */
+    private fun keywordColorOf(file: PsiFile): TextAttributesKey? = when (file.language) {
+        GoLanguage -> GoColors.KEYWORD
+        PhpLanguage -> PhpColors.KEYWORD
+        else -> null
     }
 }
