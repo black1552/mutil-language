@@ -126,9 +126,16 @@ object GoLibrariesService {
             tableModel = rootModel.moduleLibraryTable.modifiableModel
             val library = tableModel.getLibraryByName(name) ?: tableModel.createLibrary(name)
             val libraryModel = library.modifiableModel
-            val current = libraryModel.getUrls(OrderRootType.SOURCES).toSet()
-            (current - wanted.toSet()).forEach { libraryModel.removeRoot(it, OrderRootType.SOURCES) }
-            (wanted.toSet() - current).forEach { libraryModel.addRoot(it, OrderRootType.SOURCES) }
+            // The Project view's "External Libraries" node only renders CLASSES roots; a
+            // library with SOURCES roots only is silently invisible there. Register every
+            // directory as both a class root (so the tree shows it) and a source root (so
+            // navigation and sources still work), which is what GoLand does for the module
+            // cache.
+            for (rootType in listOf(OrderRootType.CLASSES, OrderRootType.SOURCES)) {
+                val current = libraryModel.getUrls(rootType).toSet()
+                (current - wanted.toSet()).forEach { libraryModel.removeRoot(it, rootType) }
+                (wanted.toSet() - current).forEach { libraryModel.addRoot(it, rootType) }
+            }
             libraryModel.commit()
             tableModel.commit()
             tableModel = null
