@@ -251,14 +251,6 @@
         <languageMapping language="go.mod" serverId="gopls" languageId="go.mod"/>
         <languageMapping language="go.work" serverId="gopls" languageId="go.work"/>
         <languageMapping language="PHP" serverId="php-language-server" languageId="php"/>
-
-        <!-- Function/method calls use the declaration colour (Go and PHP) -->
-        <semanticTokensColorsProvider
-                serverId="gopls"
-                class="io.github.black1552.lang.integration.FunctionDeclarationColorsProvider"/>
-        <semanticTokensColorsProvider
-                serverId="php-language-server"
-                class="io.github.black1552.lang.integration.FunctionDeclarationColorsProvider"/>
     </extensions>
 
     <actions>
