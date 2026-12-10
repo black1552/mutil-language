@@ -2,6 +2,7 @@ package io.github.black1552.detect
 
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.fileEditor.FileEditorManager
+import io.github.black1552.compat.FileEditorManagerCompat
 import com.intellij.openapi.fileEditor.FileEditorManagerListener
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.startup.ProjectActivity
@@ -19,7 +20,7 @@ import io.github.black1552.golang.deps.GoLibrariesService
 class LanguageDetectActivity : ProjectActivity {
 
     override suspend fun execute(project: Project) {
-        val manager = FileEditorManager.getInstance(project)
+        val manager = FileEditorManagerCompat.getInstance(project)
         manager.openFiles.forEach(::logDetection)
 
         // External Libraries: Go modules + GOROOT (when a Go toolchain is present) and the

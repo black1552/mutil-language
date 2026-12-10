@@ -6,7 +6,7 @@ import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.editor.Editor
-import com.intellij.openapi.fileEditor.FileEditorManager
+import io.github.black1552.compat.FileEditorManagerCompat
 import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiWhiteSpace
@@ -148,7 +148,7 @@ private class ShowUsagesTarget(private val declaration: PsiElement) : FakePsiEle
 
     override fun navigate(requestFocus: Boolean) {
         val project = declaration.project
-        val editor = FileEditorManager.getInstance(project).selectedTextEditor ?: return
+        val editor = FileEditorManagerCompat.getInstance(project).selectedTextEditor ?: return
         val actions = ActionManager.getInstance()
         // LSP4IJ's own action asks gopls for references only, and renders them in the same
         // popup the platform uses. The platform's ShowUsages goes through LSP4IJ's usage
