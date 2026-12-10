@@ -198,6 +198,15 @@
                 language="Go"
                 implementationClass="com.redhat.devtools.lsp4ij.features.codeBlockProvider.LSPCodeBlockProvider"
                 order="first"/>
+        <!-- Inline usage counts next to Go/PHP declarations (functions, types, vars, consts) -->
+        <codeInsight.inlayProvider
+                language="Go"
+                implementationClass="io.github.black1552.usage.UsageCountInlayProvider"
+                enabledByDefault="true"/>
+        <codeInsight.inlayProvider
+                language="PHP"
+                implementationClass="io.github.black1552.usage.UsageCountInlayProvider"
+                enabledByDefault="true"/>
         <codeBlockProvider
                 language="PHP"
                 implementationClass="com.redhat.devtools.lsp4ij.features.codeBlockProvider.LSPCodeBlockProvider"
