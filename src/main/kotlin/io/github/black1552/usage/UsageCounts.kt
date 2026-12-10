@@ -9,8 +9,11 @@ import com.intellij.psi.TokenType
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.PsiSearchHelper
 import com.intellij.psi.search.UsageSearchContext
+import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
+import com.intellij.psi.util.PsiTreeUtil
+import io.github.black1552.golang.editor.GoDeclarationKind
 import io.github.black1552.golang.editor.GoDeclarations
 import io.github.black1552.golang.lang.GoLanguage
 import io.github.black1552.php.PhpLanguage
@@ -54,13 +57,21 @@ object UsageCounts {
         val result = LinkedHashMap<PsiElement, Int>()
         for (leaf in leaves(file)) {
             if (leaf.node?.elementType != GoLanguage.tokens.IDENTIFIER) continue
-            if (GoDeclarations.kindAt(leaf) == null) continue
+            val kind = GoDeclarations.kindAt(leaf) ?: continue
             val name = leaf.text
-            val exported = name.firstOrNull()?.isUpperCase() == true
-            val count = countInProject(project, name) { element ->
-                val virtualFile = element.containingFile?.virtualFile ?: return@countInProject false
-                if (virtualFile.extension != "go") return@countInProject false
-                exported || virtualFile.parent == declarationDir
+            val count = if (kind == GoDeclarationKind.VARIABLE && enclosingPair(leaf) != null) {
+                // Local variable: count occurrences inside the enclosing brace block only, so
+                // same-named variables elsewhere (another function, a receiver, ...) do not count.
+                val block = enclosingPair(leaf) ?: return@goDeclarations result
+                leaves(block).count { it.text == name }
+            } else {
+                val exported = name.firstOrNull()?.isUpperCase() == true
+                countInProject(project, name) { element ->
+                    if (isPackageClause(element)) return@countInProject false
+                    val virtualFile = element.containingFile?.virtualFile ?: return@countInProject false
+                    if (virtualFile.extension != "go") return@countInProject false
+                    exported || virtualFile.parent == declarationDir
+                }
             }
             result[leaf] = (count - 1).coerceAtLeast(0)
         }
@@ -132,7 +143,19 @@ object UsageCounts {
     // PSI helpers
     // ---------------------------------------------------------------------------------------
 
-    private fun leaves(file: PsiFile): List<PsiElement> {
+    private fun enclosingPair(element: PsiElement): PsiElement? {
+        var parent = element.parent
+        while (parent != null) {
+            if (parent.node?.elementType == GoLanguage.tokens.PAIR) return parent
+            parent = parent.parent
+        }
+        return null
+    }
+
+    private fun isPackageClause(element: PsiElement): Boolean =
+        (PsiTreeUtil.prevLeaf(element, true) as? LeafPsiElement)?.text == "package"
+
+    private fun leaves(element: PsiElement): List<PsiElement> {
         val result = ArrayList<PsiElement>()
         fun visit(node: ASTNode) {
             var child = node.firstChildNode
@@ -145,7 +168,7 @@ object UsageCounts {
                 child = child.treeNext
             }
         }
-        file.node?.let(::visit)
+        element.node?.let(::visit)
         return result
     }
 

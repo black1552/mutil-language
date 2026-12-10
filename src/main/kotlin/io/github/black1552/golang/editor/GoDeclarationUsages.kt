@@ -11,6 +11,7 @@ import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.impl.FakePsiElement
+import com.intellij.psi.util.PsiTreeUtil
 import io.github.black1552.golang.lang.GoLanguage
 
 /**
@@ -125,11 +126,11 @@ internal object GoDeclarations {
     }
 
     private fun previousMeaningful(element: PsiElement): PsiElement? =
-        generateSequence(element.prevSibling) { it.prevSibling }
+        generateSequence(PsiTreeUtil.prevLeaf(element, true)) { PsiTreeUtil.prevLeaf(it, true) }
             .firstOrNull { it !is PsiWhiteSpace && it !is PsiComment }
 
     private fun nextMeaningful(element: PsiElement): PsiElement? =
-        generateSequence(element.nextSibling) { it.nextSibling }
+        generateSequence(PsiTreeUtil.nextLeaf(element, true)) { PsiTreeUtil.nextLeaf(it, true) }
             .firstOrNull { it !is PsiWhiteSpace && it !is PsiComment }
 }
 

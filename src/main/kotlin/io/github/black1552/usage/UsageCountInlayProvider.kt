@@ -15,8 +15,9 @@ import javax.swing.JComponent
 import javax.swing.JPanel
 
 /**
- * Shows the current usage count next to Go/PHP declarations (functions, methods, types/structs,
- * variables and constants) - just the number, as an inline inlay hint after the declared name.
+ * Shows the current usage count at the end of the line that declares a Go/PHP symbol
+ * (functions, methods, types/structs/classes, variables and constants), formatted as
+ * `在用 N` - only the count, appended in the same line after the last character of the declaration line.
  *
  * The counts come from [UsageCounts]: a text/index based occurrence count over the declaration's
  * scope (project for exported Go names and PHP top-level symbols, package directory for
@@ -38,7 +39,7 @@ class UsageCountInlayProvider : InlayHintsProvider<NoSettings> {
 
     override val key: SettingsKey<NoSettings> get() = KEY
 
-    override val previewText: String get() = "3"
+    override val previewText: String get() = "在用 3"
 
     override fun createConfigurable(settings: NoSettings): ImmediateConfigurable =
         object : ImmediateConfigurable {
@@ -53,15 +54,22 @@ class UsageCountInlayProvider : InlayHintsProvider<NoSettings> {
 
 private class UsageCountCollector(
     private val file: PsiFile,
-    editor: Editor,
+    private val editor: Editor,
 ) : InlayHintsCollector {
 
     private val factory = PresentationFactory(editor)
     private val hints: Map<PsiElement, Int> by lazy { UsageCounts.compute(file) }
+    private val linesWithHint = HashSet<Int>()
 
     override fun collect(element: PsiElement, editor: Editor, sink: InlayHintsSink): Boolean {
         val count = hints[element] ?: return true
-        sink.addInlineElement(element.textRange.endOffset, true, factory.text(count.toString()), false)
+        val document = editor.document
+        val line = document.getLineNumber(element.textRange.startOffset)
+        // One hint per line: a line can declare several things (e.g. two PHP variables), and
+        // two identical hints at the same line-end offset would overlap.
+        if (!linesWithHint.add(line)) return true
+        val lineEndOffset = document.getLineEndOffset(line)
+        sink.addInlineElement(lineEndOffset, true, factory.text("在用 $count"), false)
         return true
     }
 }
