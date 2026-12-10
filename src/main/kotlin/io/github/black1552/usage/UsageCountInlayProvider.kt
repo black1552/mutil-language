@@ -15,14 +15,17 @@ import javax.swing.JComponent
 import javax.swing.JPanel
 
 /**
- * Shows the current usage count at the end of the line that declares a Go/PHP symbol
- * (functions, methods, types/structs/classes, variables and constants), formatted as
- * `在用 N` - only the count, appended in the same line after the last character of the declaration line.
+ * Shows the current usage count for Go/PHP declarations, formatted as `在用 N`.
  *
- * The counts come from [UsageCounts]: a text/index based occurrence count over the declaration's
+ * The placement depends on what is declared, as requested by the user:
+ *
+ *  - functions/methods: a **block hint above the declaration line**;
+ *  - variables (and types/classes/constants): an **inline hint at the end of the declaration
+ *    line** (vertically centred with that line).
+ *
+ * Counts come from [UsageCounts]: a text/index based occurrence count over the declaration's
  * scope (project for exported Go names and PHP top-level symbols, package directory for
- * unexported Go names, the file for PHP variables). Registered for both the Go and PHP
- * languages through the platform's `codeInsight.inlayProvider` extension point.
+ * unexported Go names, the enclosing block for Go locals, the file for PHP variables).
  */
 class UsageCountInlayProvider : InlayHintsProvider<NoSettings> {
 
@@ -58,18 +61,27 @@ private class UsageCountCollector(
 ) : InlayHintsCollector {
 
     private val factory = PresentationFactory(editor)
-    private val hints: Map<PsiElement, Int> by lazy { UsageCounts.compute(file) }
+    private val hints: Map<PsiElement, UsageHint> by lazy { UsageCounts.compute(file) }
     private val linesWithHint = HashSet<Int>()
 
     override fun collect(element: PsiElement, editor: Editor, sink: InlayHintsSink): Boolean {
-        val count = hints[element] ?: return true
+        val hint = hints[element] ?: return true
         val document = editor.document
         val line = document.getLineNumber(element.textRange.startOffset)
-        // One hint per line: a line can declare several things (e.g. two PHP variables), and
-        // two identical hints at the same line-end offset would overlap.
+        // One hint per line: a line can declare several things, and two hints at the same
+        // line position would overlap.
         if (!linesWithHint.add(line)) return true
-        val lineEndOffset = document.getLineEndOffset(line)
-        sink.addInlineElement(lineEndOffset, true, factory.text("在用 $count"), false)
+        val text = "在用 ${hint.count}"
+        when (hint.placement) {
+            UsagePlacement.BLOCK_ABOVE -> {
+                val lineStart = document.getLineStartOffset(line)
+                sink.addBlockElement(lineStart, true, false, 0, factory.text(text))
+            }
+            UsagePlacement.INLINE_AT_LINE_END -> {
+                val lineEnd = document.getLineEndOffset(line)
+                sink.addInlineElement(lineEnd, true, factory.text(text), false)
+            }
+        }
         return true
     }
 }

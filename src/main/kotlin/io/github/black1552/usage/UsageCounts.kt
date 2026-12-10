@@ -6,10 +6,10 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.TokenType
+import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.PsiSearchHelper
 import com.intellij.psi.search.UsageSearchContext
-import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
 import com.intellij.psi.util.PsiTreeUtil
@@ -18,6 +18,18 @@ import io.github.black1552.golang.editor.GoDeclarations
 import io.github.black1552.golang.lang.GoLanguage
 import io.github.black1552.php.PhpLanguage
 import io.github.black1552.php.PhpTokenTypes
+
+/** Where the usage-count hint for one declaration should be rendered. */
+enum class UsagePlacement {
+    /** A block hint on the line above the declaration (functions/methods). */
+    BLOCK_ABOVE,
+
+    /** An inline hint after the last character of the declaration line (variables, types, ...). */
+    INLINE_AT_LINE_END,
+}
+
+/** The usage count of one declaration plus the placement requested for its kind. */
+data class UsageHint(val count: Int, val placement: UsagePlacement)
 
 /**
  * Computes, for every declaration in a Go/PHP file, how many places in its scope use that name.
@@ -29,19 +41,19 @@ import io.github.black1552.php.PhpTokenTypes
  *  - PHP functions/classes/interfaces/traits/enums/constants: the whole project;
  *  - PHP variables: the current file (variables are function/file scoped);
  *  - Go exported names (upper-case first letter): the whole project, Go unexported names and
- *    local variables: the package directory;
+ *    package-level variables: the package directory; Go local variables: the enclosing block;
  *  - the declaration itself is not counted.
  *
  * Results are cached per file so the inlay pass does not re-index the project on every repaint.
  */
 object UsageCounts {
 
-    fun compute(file: PsiFile): Map<PsiElement, Int> =
+    fun compute(file: PsiFile): Map<PsiElement, UsageHint> =
         CachedValuesManager.getCachedValue(file) {
             CachedValueProvider.Result.create(computeUncached(file), file)
         }
 
-    private fun computeUncached(file: PsiFile): Map<PsiElement, Int> = when (file.language) {
+    private fun computeUncached(file: PsiFile): Map<PsiElement, UsageHint> = when (file.language) {
         GoLanguage -> goDeclarations(file)
         PhpLanguage -> phpDeclarations(file)
         else -> emptyMap()
@@ -51,10 +63,10 @@ object UsageCounts {
     // Go
     // ---------------------------------------------------------------------------------------
 
-    private fun goDeclarations(file: PsiFile): Map<PsiElement, Int> {
+    private fun goDeclarations(file: PsiFile): Map<PsiElement, UsageHint> {
         val project = file.project
         val declarationDir = file.virtualFile?.parent
-        val result = LinkedHashMap<PsiElement, Int>()
+        val result = LinkedHashMap<PsiElement, UsageHint>()
         for (leaf in leaves(file)) {
             if (leaf.node?.elementType != GoLanguage.tokens.IDENTIFIER) continue
             val kind = GoDeclarations.kindAt(leaf) ?: continue
@@ -62,7 +74,7 @@ object UsageCounts {
             val count = if (kind == GoDeclarationKind.VARIABLE && enclosingPair(leaf) != null) {
                 // Local variable: count occurrences inside the enclosing brace block only, so
                 // same-named variables elsewhere (another function, a receiver, ...) do not count.
-                val block = enclosingPair(leaf) ?: return@goDeclarations result
+                val block = enclosingPair(leaf) ?: continue
                 leaves(block).count { it.text == name }
             } else {
                 val exported = name.firstOrNull()?.isUpperCase() == true
@@ -73,7 +85,12 @@ object UsageCounts {
                     exported || virtualFile.parent == declarationDir
                 }
             }
-            result[leaf] = (count - 1).coerceAtLeast(0)
+            val placement = if (kind == GoDeclarationKind.FUNCTION || kind == GoDeclarationKind.METHOD) {
+                UsagePlacement.BLOCK_ABOVE
+            } else {
+                UsagePlacement.INLINE_AT_LINE_END
+            }
+            result[leaf] = UsageHint((count - 1).coerceAtLeast(0), placement)
         }
         return result
     }
@@ -86,10 +103,10 @@ object UsageCounts {
         "function", "class", "interface", "trait", "enum", "const",
     )
 
-    private fun phpDeclarations(file: PsiFile): Map<PsiElement, Int> {
+    private fun phpDeclarations(file: PsiFile): Map<PsiElement, UsageHint> {
         val project = file.project
         val allLeaves = leaves(file)
-        val result = LinkedHashMap<PsiElement, Int>()
+        val result = LinkedHashMap<PsiElement, UsageHint>()
         for ((index, leaf) in allLeaves.withIndex()) {
             when (leaf.node?.elementType) {
                 PhpTokenTypes.IDENTIFIER -> {
@@ -100,7 +117,12 @@ object UsageCounts {
                         val extension = element.containingFile?.virtualFile?.extension?.lowercase()
                         extension == "php" || extension == "phtml"
                     }
-                    result[leaf] = (count - 1).coerceAtLeast(0)
+                    val placement = if (keyword == "function") {
+                        UsagePlacement.BLOCK_ABOVE
+                    } else {
+                        UsagePlacement.INLINE_AT_LINE_END
+                    }
+                    result[leaf] = UsageHint((count - 1).coerceAtLeast(0), placement)
                 }
                 PhpTokenTypes.VARIABLE -> {
                     if (nextMeaningful(allLeaves, index)?.text != "=") continue
@@ -108,7 +130,10 @@ object UsageCounts {
                     val occurrences = allLeaves.count {
                         it.node?.elementType == PhpTokenTypes.VARIABLE && it.text == name
                     }
-                    result[leaf] = (occurrences - 1).coerceAtLeast(0)
+                    result[leaf] = UsageHint(
+                        (occurrences - 1).coerceAtLeast(0),
+                        UsagePlacement.INLINE_AT_LINE_END,
+                    )
                 }
             }
         }

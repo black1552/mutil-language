@@ -3,7 +3,7 @@
 // Usage (PowerShell):
 //   $env:MARKETPLACE_TOKEN = "<JetBrains Marketplace permanent token>"
 //   node scripts/upload-to-marketplace.mjs
-//   node scripts/upload-to-marketplace.mjs build/distributions/multi-language-0.2.13.zip
+//   node scripts/upload-to-marketplace.mjs build/distributions/multi-language-0.2.14.zip
 //
 // The token is a *permanent token* from https://plugins.jetbrains.com/author/me/tokens
 // (it is tied to the JetBrains account that owns the plugin). Never commit it.
@@ -17,7 +17,7 @@ if (!token) {
     process.exit(1)
 }
 
-const file = process.argv[2] ?? 'build/distributions/multi-language-0.2.13.zip'
+const file = process.argv[2] ?? 'build/distributions/multi-language-0.2.14.zip'
 const absolute = path.resolve(file)
 if (!fs.existsSync(absolute)) {
     console.error(`Plugin archive not found: ${absolute}`)
