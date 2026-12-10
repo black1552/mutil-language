@@ -21,10 +21,10 @@ import io.github.black1552.php.PhpTokenTypes
 
 /** Where the usage-count hint for one declaration should be rendered. */
 enum class UsagePlacement {
-    /** A block hint on the line above the declaration (functions/methods). */
+    /** A clickable block hint on the line above the declaration. */
     BLOCK_ABOVE,
 
-    /** An inline hint after the last character of the declaration line (variables, types, ...). */
+    /** An inline hint after the last character of the declaration line. */
     INLINE_AT_LINE_END,
 }
 
@@ -32,21 +32,30 @@ enum class UsagePlacement {
 data class UsageHint(val count: Int, val placement: UsagePlacement)
 
 /**
- * Computes usage counts for the declarations that get a hint: Go functions/methods, types and
- * constants, PHP functions, classes/interfaces/traits/enums and constants. Variables are skipped.
+ * Computes usage counts for the declarations that get a hint:
  *
- * The plugin has no reference-resolving PSI, so the count is an occurrence count over the text
- * index: identifier leaves of the same spelling inside the declaration's scope. The scope
- * mirrors the language's visibility rules where that is cheap:
+ *  - Go: functions/methods, `struct` type declarations and constants;
+ *  - PHP: functions, class/interface/trait/enum declarations and constants.
  *
- *  - PHP functions/classes/interfaces/traits/enums/constants: the whole project;
- *  - Go exported names (upper-case first letter): the whole project, unexported names:
- *    the package directory;
- *  - the declaration itself is not counted.
- *
- * Results are cached per file so the inlay pass does not re-index the project on every repaint.
+ * Variables and other declarations are ignored. The count is an occurrence count over the text
+ * index (the plugin has no reference-resolving PSI): identifier leaves of the same spelling
+ * inside the declaration's scope. The declaration itself is not counted. Results are cached per
+ * file so the inlay pass does not re-index the project on every repaint.
  */
 object UsageCounts {
+
+    /** Only these Go declarations get a usage-count hint. */
+    private val SHOWN_GO_KINDS = setOf(
+        GoDeclarationKind.FUNCTION,
+        GoDeclarationKind.METHOD,
+        GoDeclarationKind.TYPE,
+        GoDeclarationKind.CONSTANT,
+    )
+
+    /** PHP declaration keywords that get a hint (all rendered above the declaration line). */
+    private val PHP_DECLARING_KEYWORDS = setOf(
+        "function", "class", "interface", "trait", "enum", "const",
+    )
 
     fun compute(file: PsiFile): Map<PsiElement, UsageHint> =
         CachedValuesManager.getCachedValue(file) {
@@ -63,14 +72,6 @@ object UsageCounts {
     // Go
     // ---------------------------------------------------------------------------------------
 
-    /** Only these declarations get a usage-count hint (functions, methods, types/structs, constants). */
-    private val SHOWN_GO_KINDS = setOf(
-        GoDeclarationKind.FUNCTION,
-        GoDeclarationKind.METHOD,
-        GoDeclarationKind.TYPE,
-        GoDeclarationKind.CONSTANT,
-    )
-
     private fun goDeclarations(file: PsiFile): Map<PsiElement, UsageHint> {
         val project = file.project
         val declarationDir = file.virtualFile?.parent
@@ -79,30 +80,17 @@ object UsageCounts {
             if (leaf.node?.elementType != GoLanguage.tokens.IDENTIFIER) continue
             val kind = GoDeclarations.kindAt(leaf) ?: continue
             if (kind !in SHOWN_GO_KINDS) continue
+            // "结构体仅限于 struct": other type declarations (interface, type alias, ...) are skipped.
+            if (kind == GoDeclarationKind.TYPE && nextMeaningfulLeaf(leaf)?.text != "struct") continue
             val name = leaf.text
-            val count = if (kind == GoDeclarationKind.VARIABLE && enclosingPair(leaf) != null) {
-                // Local variable: count occurrences inside the enclosing brace block only, so
-                // same-named variables elsewhere (another function, a receiver, ...) do not count.
-                val block = enclosingPair(leaf) ?: continue
-                leaves(block).count { it.text == name }
-            } else {
-                val exported = name.firstOrNull()?.isUpperCase() == true
-                countInProject(project, name) { element ->
-                    if (isPackageClause(element)) return@countInProject false
-                    val virtualFile = element.containingFile?.virtualFile ?: return@countInProject false
-                    if (virtualFile.extension != "go") return@countInProject false
-                    exported || virtualFile.parent == declarationDir
-                }
+            val exported = name.firstOrNull()?.isUpperCase() == true
+            val count = countInProject(project, name) { element ->
+                if (isPackageClause(element)) return@countInProject false
+                val virtualFile = element.containingFile?.virtualFile ?: return@countInProject false
+                if (virtualFile.extension != "go") return@countInProject false
+                exported || virtualFile.parent == declarationDir
             }
-            val placement = if (kind == GoDeclarationKind.FUNCTION ||
-                kind == GoDeclarationKind.METHOD ||
-                kind == GoDeclarationKind.TYPE
-            ) {
-                UsagePlacement.BLOCK_ABOVE
-            } else {
-                UsagePlacement.INLINE_AT_LINE_END
-            }
-            result[leaf] = UsageHint((count - 1).coerceAtLeast(0), placement)
+            result[leaf] = UsageHint((count - 1).coerceAtLeast(0), UsagePlacement.BLOCK_ABOVE)
         }
         return result
     }
@@ -111,34 +99,20 @@ object UsageCounts {
     // PHP
     // ---------------------------------------------------------------------------------------
 
-    private val PHP_BLOCK_DECLARATIONS = setOf("function", "class", "interface", "trait", "enum")
-
-    private val PHP_DECLARING_KEYWORDS = setOf(
-        "function", "class", "interface", "trait", "enum", "const",
-    )
-
     private fun phpDeclarations(file: PsiFile): Map<PsiElement, UsageHint> {
         val project = file.project
         val allLeaves = leaves(file)
         val result = LinkedHashMap<PsiElement, UsageHint>()
         for ((index, leaf) in allLeaves.withIndex()) {
-            when (leaf.node?.elementType) {
-                PhpTokenTypes.IDENTIFIER -> {
-                    val keyword = previousMeaningful(allLeaves, index)?.text?.lowercase() ?: continue
-                    if (keyword !in PHP_DECLARING_KEYWORDS) continue
-                    val name = leaf.text
-                    val count = countInProject(project, name) { element ->
-                        val extension = element.containingFile?.virtualFile?.extension?.lowercase()
-                        extension == "php" || extension == "phtml"
-                    }
-                    val placement = if (keyword in PHP_BLOCK_DECLARATIONS) {
-                        UsagePlacement.BLOCK_ABOVE
-                    } else {
-                        UsagePlacement.INLINE_AT_LINE_END
-                    }
-                    result[leaf] = UsageHint((count - 1).coerceAtLeast(0), placement)
-                }
+            if (leaf.node?.elementType != PhpTokenTypes.IDENTIFIER) continue
+            val keyword = previousMeaningful(allLeaves, index)?.text?.lowercase() ?: continue
+            if (keyword !in PHP_DECLARING_KEYWORDS) continue
+            val name = leaf.text
+            val count = countInProject(project, name) { element ->
+                val extension = element.containingFile?.virtualFile?.extension?.lowercase()
+                extension == "php" || extension == "phtml"
             }
+            result[leaf] = UsageHint((count - 1).coerceAtLeast(0), UsagePlacement.BLOCK_ABOVE)
         }
         return result
     }
@@ -171,15 +145,6 @@ object UsageCounts {
     // PSI helpers
     // ---------------------------------------------------------------------------------------
 
-    private fun enclosingPair(element: PsiElement): PsiElement? {
-        var parent = element.parent
-        while (parent != null) {
-            if (parent.node?.elementType == GoLanguage.tokens.PAIR) return parent
-            parent = parent.parent
-        }
-        return null
-    }
-
     private fun isPackageClause(element: PsiElement): Boolean =
         (PsiTreeUtil.prevLeaf(element, true) as? LeafPsiElement)?.text == "package"
 
@@ -209,11 +174,11 @@ object UsageCounts {
         return null
     }
 
-    private fun nextMeaningful(leaves: List<PsiElement>, index: Int): PsiElement? {
-        var i = index + 1
-        while (i < leaves.size) {
-            if (!isIgnorable(leaves[i])) return leaves[i]
-            i++
+    private fun nextMeaningfulLeaf(element: PsiElement): PsiElement? {
+        var next = PsiTreeUtil.nextLeaf(element, true)
+        while (next != null) {
+            if (!isIgnorable(next)) return next
+            next = PsiTreeUtil.nextLeaf(next, true)
         }
         return null
     }
