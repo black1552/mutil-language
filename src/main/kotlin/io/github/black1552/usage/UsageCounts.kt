@@ -85,7 +85,10 @@ object UsageCounts {
                     exported || virtualFile.parent == declarationDir
                 }
             }
-            val placement = if (kind == GoDeclarationKind.FUNCTION || kind == GoDeclarationKind.METHOD) {
+            val placement = if (kind == GoDeclarationKind.FUNCTION ||
+                kind == GoDeclarationKind.METHOD ||
+                kind == GoDeclarationKind.TYPE
+            ) {
                 UsagePlacement.BLOCK_ABOVE
             } else {
                 UsagePlacement.INLINE_AT_LINE_END
@@ -98,6 +101,8 @@ object UsageCounts {
     // ---------------------------------------------------------------------------------------
     // PHP
     // ---------------------------------------------------------------------------------------
+
+    private val PHP_BLOCK_DECLARATIONS = setOf("function", "class", "interface", "trait", "enum")
 
     private val PHP_DECLARING_KEYWORDS = setOf(
         "function", "class", "interface", "trait", "enum", "const",
@@ -117,7 +122,7 @@ object UsageCounts {
                         val extension = element.containingFile?.virtualFile?.extension?.lowercase()
                         extension == "php" || extension == "phtml"
                     }
-                    val placement = if (keyword == "function") {
+                    val placement = if (keyword in PHP_BLOCK_DECLARATIONS) {
                         UsagePlacement.BLOCK_ABOVE
                     } else {
                         UsagePlacement.INLINE_AT_LINE_END

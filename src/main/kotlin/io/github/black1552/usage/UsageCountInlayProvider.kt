@@ -19,9 +19,9 @@ import javax.swing.JPanel
  *
  * The placement depends on what is declared, as requested by the user:
  *
- *  - functions/methods: a **block hint above the declaration line**;
- *  - variables (and types/classes/constants): an **inline hint at the end of the declaration
- *    line** (vertically centred with that line).
+ *  - functions/methods and type/struct/class declarations: a **block hint above the line**;
+ *  - variables and constants: an **inline hint at the end of the declaration line**;
+ *  - PHP constants stay inline, PHP class/interface/trait/enum go above the line.
  *
  * Counts come from [UsageCounts]: a text/index based occurrence count over the declaration's
  * scope (project for exported Go names and PHP top-level symbols, package directory for
@@ -75,11 +75,11 @@ private class UsageCountCollector(
         when (hint.placement) {
             UsagePlacement.BLOCK_ABOVE -> {
                 val lineStart = document.getLineStartOffset(line)
-                sink.addBlockElement(lineStart, true, false, 0, factory.text(text))
+                sink.addBlockElement(lineStart, false, true, 0, factory.text(text))
             }
             UsagePlacement.INLINE_AT_LINE_END -> {
                 val lineEnd = document.getLineEndOffset(line)
-                sink.addInlineElement(lineEnd, true, factory.text(text), false)
+                sink.addInlineElement(lineEnd, true, factory.smallText(text), false)
             }
         }
         return true
