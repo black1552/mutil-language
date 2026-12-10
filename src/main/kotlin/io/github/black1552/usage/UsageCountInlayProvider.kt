@@ -1,3 +1,8 @@
+// The classic inlay-hints API (com.intellij.codeInsight.hints) is annotated @ApiStatus.Experimental
+// as a package. The plugin intentionally uses it for the inline usage-count hints: it is the
+// API available across all supported IDE versions (2025.1+).
+@file:Suppress("UnstableApiUsage")
+
 package io.github.black1552.usage
 
 import com.intellij.codeInsight.hints.ChangeListener
