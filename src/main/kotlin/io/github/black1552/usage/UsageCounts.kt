@@ -32,16 +32,16 @@ enum class UsagePlacement {
 data class UsageHint(val count: Int, val placement: UsagePlacement)
 
 /**
- * Computes, for every declaration in a Go/PHP file, how many places in its scope use that name.
+ * Computes usage counts for the declarations that get a hint: Go functions/methods, types and
+ * constants, PHP functions, classes/interfaces/traits/enums and constants. Variables are skipped.
  *
  * The plugin has no reference-resolving PSI, so the count is an occurrence count over the text
  * index: identifier leaves of the same spelling inside the declaration's scope. The scope
  * mirrors the language's visibility rules where that is cheap:
  *
  *  - PHP functions/classes/interfaces/traits/enums/constants: the whole project;
- *  - PHP variables: the current file (variables are function/file scoped);
- *  - Go exported names (upper-case first letter): the whole project, Go unexported names and
- *    package-level variables: the package directory; Go local variables: the enclosing block;
+ *  - Go exported names (upper-case first letter): the whole project, unexported names:
+ *    the package directory;
  *  - the declaration itself is not counted.
  *
  * Results are cached per file so the inlay pass does not re-index the project on every repaint.
@@ -63,6 +63,14 @@ object UsageCounts {
     // Go
     // ---------------------------------------------------------------------------------------
 
+    /** Only these declarations get a usage-count hint (functions, methods, types/structs, constants). */
+    private val SHOWN_GO_KINDS = setOf(
+        GoDeclarationKind.FUNCTION,
+        GoDeclarationKind.METHOD,
+        GoDeclarationKind.TYPE,
+        GoDeclarationKind.CONSTANT,
+    )
+
     private fun goDeclarations(file: PsiFile): Map<PsiElement, UsageHint> {
         val project = file.project
         val declarationDir = file.virtualFile?.parent
@@ -70,6 +78,7 @@ object UsageCounts {
         for (leaf in leaves(file)) {
             if (leaf.node?.elementType != GoLanguage.tokens.IDENTIFIER) continue
             val kind = GoDeclarations.kindAt(leaf) ?: continue
+            if (kind !in SHOWN_GO_KINDS) continue
             val name = leaf.text
             val count = if (kind == GoDeclarationKind.VARIABLE && enclosingPair(leaf) != null) {
                 // Local variable: count occurrences inside the enclosing brace block only, so
@@ -128,17 +137,6 @@ object UsageCounts {
                         UsagePlacement.INLINE_AT_LINE_END
                     }
                     result[leaf] = UsageHint((count - 1).coerceAtLeast(0), placement)
-                }
-                PhpTokenTypes.VARIABLE -> {
-                    if (nextMeaningful(allLeaves, index)?.text != "=") continue
-                    val name = leaf.text
-                    val occurrences = allLeaves.count {
-                        it.node?.elementType == PhpTokenTypes.VARIABLE && it.text == name
-                    }
-                    result[leaf] = UsageHint(
-                        (occurrences - 1).coerceAtLeast(0),
-                        UsagePlacement.INLINE_AT_LINE_END,
-                    )
                 }
             }
         }
