@@ -32,7 +32,22 @@ class GoFormatVerbAnnotator : Annotator {
         // "Enforced" attributes win over the language server's semantic tokens: gopls paints the
         // whole string literal with its own string colour, which would otherwise hide the verbs.
         val attributes = EditorColorsManager.getInstance().globalScheme.getAttributes(GoColors.FORMAT_VERB)
-        for (match in VERB_REGEX.findAll(text)) {
+        highlight(holder, text, baseOffset, VERB_REGEX, attributes)
+        // Escape sequences (\n, \t, \", \\, \x41, \u4e2d, ...) in interpreted strings get the
+        // same colour; raw strings (backticks) do not process escapes, so only % verbs apply there.
+        if (tokenType == tokens.STRING) {
+            highlight(holder, text, baseOffset, ESCAPE_REGEX, attributes)
+        }
+    }
+
+    private fun highlight(
+        holder: AnnotationHolder,
+        text: String,
+        baseOffset: Int,
+        regex: Regex,
+        attributes: com.intellij.openapi.editor.markup.TextAttributes?,
+    ) {
+        for (match in regex.findAll(text)) {
             val builder = holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
                 .range(TextRange(baseOffset + match.range.first, baseOffset + match.range.last + 1))
             if (attributes != null) builder.enforcedTextAttributes(attributes) else builder.textAttributes(GoColors.FORMAT_VERB)
@@ -91,5 +106,7 @@ class GoFormatVerbAnnotator : Annotator {
          * letter itself (`%%` is matched as a verb too, keeping escaped percent signs colored).
          */
         val VERB_REGEX = Regex("""%(?:\[\d+])?[-+# 0]*(?:\d+|\*)?(?:\.(?:\d+|\*))?[a-zA-Z%]""")
+        /** Go escape sequences valid in interpreted string literals: \n, \t, \", \\, \x41, ... */
+        val ESCAPE_REGEX = Regex("""\\(?:[abfnrtv\\'"]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|[0-7]{3})""")
     }
 }
