@@ -58,6 +58,7 @@ class GoColorSettingsPage : ColorSettingsPage {
             AttributesDescriptor("Predeclared constant", GoColors.CONSTANT),
             AttributesDescriptor("Identifier", GoColors.IDENTIFIER),
             AttributesDescriptor("String", GoColors.STRING),
+            AttributesDescriptor("String//Format verb (fmt/log)", GoColors.FORMAT_VERB),
             AttributesDescriptor("Rune", GoColors.CHAR),
             AttributesDescriptor("Number", GoColors.NUMBER),
             AttributesDescriptor("Operator", GoColors.OPERATOR),

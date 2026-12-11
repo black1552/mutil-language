@@ -110,6 +110,9 @@
         <lang.syntaxHighlighterFactory
                 language="PHP"
                 implementationClass="io.github.black1552.php.PhpSyntaxHighlighterFactory"/>
+        <annotator
+                language="Go"
+                implementationClass="io.github.black1552.golang.highlight.GoFormatVerbAnnotator"/>
         <colorSettingsPage
                 implementation="io.github.black1552.golang.highlight.GoColorSettingsPage"/>
         <colorSettingsPage
