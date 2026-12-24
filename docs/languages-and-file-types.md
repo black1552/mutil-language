@@ -1,5 +1,7 @@
 # Languages and file types
 
+English | [简体中文](languages-and-file-types.zh-CN.md)
+
 **Files:** `lang/GoDialect.kt`, `lang/GoFileTypes.kt`
 
 ## Three languages, one implementation

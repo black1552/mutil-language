@@ -7,8 +7,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The lexer is pure text in, tokens out, so it can be tested without an IDE fixture.
- * Literals are assembled from character codes to keep escapes out of the test source.
+ * 词法分析器是纯文本输入、token 输出，因此无需 IDE 测试夹具即可测试。
+ * 字面量由字符码拼接而成，以避免测试源码中出现转义序列。
  */
 class GoLexerTest {
 
@@ -16,7 +16,7 @@ class GoLexerTest {
     private val backtick = 96.toChar()
     private val singleQuote = 39.toChar()
 
-    /** Tokens with whitespace dropped, as "TYPE:text" pairs. */
+    /** 去掉空白后的 token，以 "TYPE:text" 对的形式表示。 */
     private fun tokens(dialect: io.github.black1552.golang.lang.GoDialect, text: String): List<String> {
         val lexer = GoLexer(dialect)
         lexer.start(text)
@@ -62,8 +62,8 @@ class GoLexerTest {
     fun readsComments() {
         assertEquals(listOf("LINE_COMMENT:// note", "KEYWORD:var"), go("// note\nvar"))
         assertEquals(listOf("BLOCK_COMMENT:/* a\nb */"), go("/* a\nb */"))
-        // An unterminated block comment swallows the rest of the file rather than
-        // colouring the file as code.
+        // 未闭合的块注释会吞掉文件剩余部分，而不是把文件
+        // 当成代码着色。
         assertEquals(listOf("BLOCK_COMMENT:/* a"), go("/* a"))
     }
 
@@ -90,7 +90,7 @@ class GoLexerTest {
             listOf("KEYWORD:module", "IDENTIFIER:example", "DOT:.", "IDENTIFIER:com"),
             tokens(GoModLanguage, "module example.com"),
         )
-        // "func" is an ordinary word in a module file.
+        // 在模块文件中，"func" 只是一个普通单词。
         assertEquals(listOf("IDENTIFIER:func"), tokens(GoModLanguage, "func"))
     }
 }

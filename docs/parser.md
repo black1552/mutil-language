@@ -1,5 +1,7 @@
 # Parser and PSI
 
+English | [简体中文](parser.zh-CN.md)
+
 **File:** `src/main/kotlin/io/github/black1552/golang/psi/GoPsi.kt`
 (token types: `psi/GoTokenTypes.kt`)
 

@@ -1,5 +1,7 @@
 # Lexer
 
+English | [简体中文](lexer.zh-CN.md)
+
 **File:** `src/main/kotlin/io/github/black1552/golang/lexer/GoLexer.kt`
 
 ## Why there is a lexer at all

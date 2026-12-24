@@ -7,15 +7,15 @@ import com.intellij.usageView.UsageViewTypeLocation
 import io.github.black1552.golang.lang.GoLanguage
 
 /**
- * Titles the usages popup "Type Task" rather than "LSP Usage Triggered Psi Element Task".
+ * 把用法弹窗的标题设为“Type Task”，而不是“LSP Usage Triggered Psi Element Task”。
  *
- * The element the popup is opened on is LSP4IJ's synthetic `LSPUsageTriggeredPsiElement`.
- * LSP4IJ's own description provider is registered `order="last"` and returns nothing for the
- * type slot, so the platform falls back to humanising that class name - which is what shows.
+ * 弹窗打开时所在的元素是 LSP4IJ 合成的 `LSPUsageTriggeredPsiElement`。
+ * LSP4IJ 自带的描述提供者注册为 `order="last"`，且对类型槽位返回空，
+ * 于是平台回退为将该类名人性化显示——这就是实际看到的内容。
  *
- * Only the element's file and offset are used, both public, so this does not depend on LSP4IJ
- * internals: any element sitting on a Go declaration name gets titled by what it declares, and
- * everything else falls through to whoever would have answered anyway.
+ * 这里只用到元素的文件和偏移量，二者都是公开的，因此不依赖 LSP4IJ 内部实现：
+ * 任何位于 Go 声明名称上的元素都会按其声明内容获得标题，其他所有元素
+ * 仍交由原本会处理它们的提供者。
  */
 class GoUsageTypeDescriptionProvider : ElementDescriptionProvider {
 

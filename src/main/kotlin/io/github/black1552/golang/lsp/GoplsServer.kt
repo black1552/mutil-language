@@ -18,7 +18,7 @@ import com.redhat.devtools.lsp4ij.server.StreamConnectionProvider
 import io.github.black1552.golang.settings.GoSettings
 import java.nio.charset.StandardCharsets
 
-/** Everything in this plugin talks to gopls through this id. */
+/** 本插件中的所有代码都通过这个 id 与 gopls 通信。 */
 const val GOPLS_SERVER_ID: String = "gopls"
 
 class GoplsServerFactory : LanguageServerFactory, LanguageServerEnablementSupport {
@@ -37,8 +37,8 @@ class GoplsServerFactory : LanguageServerFactory, LanguageServerEnablementSuppor
 }
 
 /**
- * Starts `gopls` on stdio. The executable is resolved at start time (not at
- * registration time) so that installing gopls while the IDE is running is enough.
+ * 在 stdio 上启动 `gopls`。可执行文件在启动时（而不是在注册时）解析，
+ * 因此只要在 IDE 运行期间安装 gopls 就足够了。
  */
 class GoplsConnectionProvider(private val project: Project) : OSProcessStreamConnectionProvider() {
 
@@ -72,7 +72,7 @@ class GoplsConnectionProvider(private val project: Project) : OSProcessStreamCon
 
 class GoplsLanguageClient(project: Project) : LanguageClientImpl(project) {
 
-    /** Answers gopls' `workspace/configuration` request for the "gopls" section. */
+    /** 响应 gopls 针对 "gopls" 部分发出的 `workspace/configuration` 请求。 */
     override fun createSettings(): Any = GoplsConfiguration.build(GoSettings.getInstance())
 
     override fun handleServerStatusChanged(serverStatus: ServerStatus) {
@@ -82,7 +82,7 @@ class GoplsLanguageClient(project: Project) : LanguageClientImpl(project) {
     }
 }
 
-/** Maps plugin settings onto the option names gopls understands. */
+/** 将插件设置映射为 gopls 能识别的选项名。 */
 object GoplsConfiguration {
 
     private val LOG = logger<GoplsConfiguration>()
@@ -117,7 +117,7 @@ object GoplsConfiguration {
         return JsonObject().apply { add("gopls", gopls) }
     }
 
-    /** User supplied JSON wins over the generated values. */
+    /** 用户提供的 JSON 优先于生成的值。 */
     private fun mergeCustomSettings(target: JsonObject, json: String) {
         val text = json.trim()
         if (text.isEmpty()) return
@@ -130,7 +130,7 @@ object GoplsConfiguration {
     }
 }
 
-/** Small helpers around LSP4IJ's server lifecycle. */
+/** LSP4IJ 服务器生命周期相关的小型辅助函数。 */
 object GoplsService {
 
     fun restart(project: Project) {

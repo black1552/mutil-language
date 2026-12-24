@@ -18,7 +18,7 @@ import io.github.black1552.golang.lang.GoDialect
 import io.github.black1552.golang.lexer.GoLexer
 import io.github.black1552.lang.BracketNestingParser
 
-/** PSI file for every dialect; the tree below it is intentionally flat. */
+/** 适用于所有方言的 PSI 文件；其下的树有意保持扁平。 */
 class GoPsiFile(
     viewProvider: FileViewProvider,
     dialect: GoDialect,
@@ -31,11 +31,11 @@ class GoPsiFile(
 }
 
 /**
- * A parser definition that produces a single flat node per file.
+ * 为每个文件生成单个扁平节点的解析器定义。
  *
- * The plugin deliberately has no Go grammar: structure, navigation and errors are
- * answered by gopls over LSP. The PSI exists so that the platform has something to
- * hang the lexer, the commenter and the LSP features on.
+ * 本插件有意不包含 Go 语法：结构、导航和错误都由 gopls 通过 LSP 提供。
+ * PSI 的存在，是为了给平台提供一个挂载词法分析器、注释器和 LSP 特性的
+ * 载体。
  */
 abstract class GoParserDefinitionBase(
     private val dialect: GoDialect,

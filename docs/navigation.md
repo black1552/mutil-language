@@ -1,5 +1,7 @@
 # Navigation
 
+English | [简体中文](navigation.zh-CN.md)
+
 Go to definition, find usages, call hierarchy and type hierarchy are all gopls answering over
 LSP. The plugin's job is to make the IDE ask the right question, and there is one place where
 that takes real work.

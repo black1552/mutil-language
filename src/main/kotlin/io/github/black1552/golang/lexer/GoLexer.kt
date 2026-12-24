@@ -6,11 +6,11 @@ import com.intellij.psi.tree.IElementType
 import io.github.black1552.golang.lang.GoDialect
 
 /**
- * Hand written lexer, good enough for syntax colouring, comment/brace handling and
- * word selection. Semantics (types, symbols, errors) come from gopls.
+ * 手写的词法分析器，足以支持语法着色、注释/花括号处理以及单词选择。
+ * 语义（类型、符号、错误）来自 gopls。
  *
- * Every token is scanned from its own start offset, so the lexer is restartable at
- * any token boundary and can report a constant state of 0.
+ * 每个 token 都从各自的起始偏移量开始扫描，因此词法分析器可以在任意 token
+ * 边界重新开始，并能始终报告状态 0。
  */
 class GoLexer(private val dialect: GoDialect) : LexerBase() {
 
@@ -123,7 +123,7 @@ class GoLexer(private val dialect: GoDialect) : LexerBase() {
         return types.RAW_STRING
     }
 
-    /** Interpreted string or rune literal; an unterminated literal stops at end of line. */
+    /** 解释型字符串或 rune 字面量；未终止的字面量在行尾停止。 */
     private fun quoted(quote: Char, type: IElementType): IElementType {
         var i = tokenStart + 1
         while (i < bufferEnd) {
@@ -172,7 +172,7 @@ class GoLexer(private val dialect: GoDialect) : LexerBase() {
 
     private fun isIdentifierPart(c: Char): Boolean = c == '_' || c.isLetterOrDigit()
 
-    /** Longest match against the Go operator list; returns the matched length, or 0. */
+    /** 与 Go 运算符列表做最长匹配；返回匹配到的长度，匹配不到则返回 0。 */
     private fun matchOperator(): Int {
         for (op in OPERATORS) {
             if (op.length > bufferEnd - tokenStart) continue
@@ -195,7 +195,7 @@ class GoLexer(private val dialect: GoDialect) : LexerBase() {
         val NEW_LINE = 10.toChar()
 
 
-        /** Ordered longest first so that `<<=` wins over `<<` and `<`. */
+        /** 按长度从长到短排列，确保 `<<=` 优先于 `<<` 和 `<`。 */
         val OPERATORS = arrayOf(
             "<<=", ">>=", "&^=", "...",
             "&&", "||", "<-", "++", "--", "==", "!=", "<=", ">=", ":=",

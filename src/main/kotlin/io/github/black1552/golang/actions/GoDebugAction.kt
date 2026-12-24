@@ -10,8 +10,8 @@ import io.github.black1552.golang.lsp.GoNotifications
 import java.io.File
 
 /**
- * Creates a ready Debug Adapter Protocol run configuration for the current Go file, backed by
- * Delve (`dlv dap`) through LSP4IJ, and selects it. The user only has to press Debug.
+ * 为当前 Go 文件创建一个可直接使用的 Debug Adapter Protocol 运行配置，由 LSP4IJ
+ * 通过 Delve（`dlv dap`）提供支持，并选中该配置。用户只需按下 Debug。
  */
 class GoDebugAction : AnAction(
     "Debug with Delve (DAP)",

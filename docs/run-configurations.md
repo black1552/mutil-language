@@ -1,5 +1,7 @@
 # Running Go
 
+English | [简体中文](run-configurations.zh-CN.md)
+
 The plugin contributes a run configuration type and the gutter icons that create one. None of
 this needs the official Go plugin: `ConfigurationType`, `RunConfiguration` and
 `RunLineMarkerContributor` are core platform extension points.

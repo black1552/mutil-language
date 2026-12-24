@@ -1,5 +1,7 @@
 # Editor behaviour
 
+English | [简体中文](editor-support.zh-CN.md)
+
 **File:** `editor/GoEditorSupport.kt`
 
 Three small contributions that the platform cannot infer on its own. Each is registered per

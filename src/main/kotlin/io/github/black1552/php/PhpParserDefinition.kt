@@ -16,7 +16,7 @@ import com.intellij.psi.tree.IFileElementType
 import com.intellij.psi.tree.TokenSet
 import io.github.black1552.lang.BracketNestingParser
 
-/** PSI file for PHP; the tree below it is intentionally flat. */
+/** PHP 的 PSI 文件；其下的树被有意设计为扁平结构。 */
 class PhpPsiFile(
     viewProvider: FileViewProvider,
     private val type: FileType,
@@ -28,12 +28,12 @@ class PhpPsiFile(
 }
 
 /**
- * A parser definition that produces a single flat node per file.
+ * 每个文件只生成一个扁平节点的解析器定义。
  *
- * The plugin deliberately has no PHP grammar: structure, navigation, types and errors are
- * answered by phpactor over LSP. The PSI exists so the platform has something to hang the
- * lexer, the commenter, the brace matcher and the LSP features on - the same design as the
- * Go half of the plugin (`io.github.black1552.golang.lang.GoParserDefinitionBase`).
+ * 插件刻意不提供 PHP 语法：结构、导航、类型和错误均由 phpactor 通过 LSP 提供。
+ * PSI 的存在只是为了给平台一个载体，用来挂载词法分析器、注释器、括号匹配器
+ * 和 LSP 功能——与插件中 Go 部分采用相同的设计
+ * （`io.github.black1552.golang.lang.GoParserDefinitionBase`）。
  */
 class PhpParserDefinition : ParserDefinition {
 

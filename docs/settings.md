@@ -1,5 +1,7 @@
 # Settings
 
+English | [简体中文](settings.zh-CN.md)
+
 **Files:** `settings/GoSettings.kt`, `settings/GoConfigurable.kt`, `actions/GoActions.kt`
 
 ## Storage

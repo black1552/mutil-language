@@ -12,7 +12,7 @@ import io.github.black1552.golang.lang.GoLanguage
 import io.github.black1552.golang.lang.GoModLanguage
 import io.github.black1552.golang.lang.GoWorkLanguage
 
-/** Line comments everywhere; block comments only in real Go source. */
+/** 所有语言都支持行注释；块注释仅在真正的 Go 源码中支持。 */
 open class GoCommenterBase(private val blockComments: Boolean) : Commenter {
     override fun getLineCommentPrefix(): String = "//"
     override fun getBlockCommentPrefix(): String? = if (blockComments) "/*" else null

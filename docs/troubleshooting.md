@@ -1,5 +1,7 @@
 # Troubleshooting
 
+English | [简体中文](troubleshooting.zh-CN.md)
+
 ## The build fails with "Unresolved reference 'redhat'" (Turkish locale)
 
 Symptom: the compile cannot see any LSP4IJ class, and the log contains
@@ -26,7 +28,7 @@ plugin keep the user's locale.
 
 ## The plugin will not enable
 
-"Plugin 'Go Language Helper' requires plugin 'com.redhat.devtools.lsp4ij' to be installed."
+"Plugin 'Multi Language' requires plugin 'com.redhat.devtools.lsp4ij' to be installed."
 Install **LSP4IJ** from the Marketplace and restart. The dependency is deliberate. Without
 LSP4IJ there would be colouring and nothing else.
 

@@ -14,12 +14,12 @@ import com.redhat.devtools.lsp4ij.templates.ServerMappingSettings
 import java.io.File
 
 /**
- * Contributes the Go debugger through LSP4IJ's Debug Adapter Protocol support.
+ * 通过 LSP4IJ 的 Debug Adapter Protocol 支持提供 Go 调试器。
  *
- * The adapter is Delve in DAP mode (`dlv dap`); LSP4IJ owns the DAP client, breakpoints and the
- * debugger UI, so no VS Code, no second IDE, and no debugger code in this plugin is needed.
- * The server definition is registered as a user-defined LSP4IJ DAP server, which makes it
- * selectable in `Run > Edit Configurations > Debug Adapter Protocol`.
+ * 适配器是运行在 DAP 模式下的 Delve（`dlv dap`）；LSP4IJ 负责 DAP 客户端、断点和
+ * 调试器 UI，因此不需要 VS Code、不需要第二个 IDE，本插件也无需包含任何调试器代码。
+ * 服务器定义会注册为用户自定义的 LSP4IJ DAP 服务器，从而可以在
+ * `Run > Edit Configurations > Debug Adapter Protocol` 中选择。
  */
 object GoDelveDap {
 
@@ -28,7 +28,7 @@ object GoDelveDap {
     private const val COMMAND: String = "dlv dap"
     private const val CONNECT_TIMEOUT_MS: Int = 15_000
 
-    /** Delve prints this to stderr once the DAP listener is up. */
+    /** DAP 监听器就绪后，Delve 会向 stderr 打印此内容。 */
     private const val READY_PATTERN: String = "DAP server listening at: \${address}:\${port}"
 
     private const val LAUNCH_JSON: String =
@@ -36,7 +36,7 @@ object GoDelveDap {
 
     private val LOG = logger<GoDelveDap>()
 
-    /** Registers the Delve DAP server once per IDE run; safe to call on every project open. */
+    /** 每次 IDE 运行只注册一次 Delve DAP 服务器；在每次打开项目时调用都是安全的。 */
     fun ensureServerRegistered() {
         try {
             val manager = DebugAdapterManager.getInstance()
@@ -61,14 +61,14 @@ object GoDelveDap {
     }
 
     /**
-     * Creates (but does not start) a Debug Adapter Protocol run configuration for [file] that
-     * targets the Delve server above, and selects it in the Run widget. The user presses Debug.
+     * 为 [file] 创建一个（但不启动）面向上述 Delve 服务器的 Debug Adapter Protocol 运行配置，
+     * 并在 Run 小部件中选中它。用户随后按下 Debug 即可。
      */
     fun createRunConfiguration(project: Project, file: File): DAPRunConfiguration? {
         ensureServerRegistered()
         return try {
-            // DAPConfigurationType is package-private in LSP4IJ; its public singleton is reachable
-            // through reflection only, and its public factory accepts any ConfigurationType.
+            // DAPConfigurationType 在 LSP4IJ 中是包级私有的；其公开单例只能通过反射获取，
+            // 而其公开工厂可接受任意 ConfigurationType。
             val type = Class.forName("com.redhat.devtools.lsp4ij.dap.configurations.DAPConfigurationType")
                 .getMethod("getInstance")
                 .invoke(null) as ConfigurationType

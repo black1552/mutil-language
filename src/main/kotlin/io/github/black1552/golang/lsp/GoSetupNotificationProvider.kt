@@ -14,14 +14,14 @@ import java.util.function.Function
 import javax.swing.JComponent
 
 /**
- * A banner across the top of a Go file when, and only when, something is actually missing.
+ * 仅当确实缺少某些东西时，才在 Go 文件顶部显示一条横幅。
  *
- * The startup notification fires once per project open and is easy to miss or dismiss; a file
- * opened an hour later says nothing. This is the same information where the user is looking.
+ * 启动通知在每次打开项目时只触发一次，很容易被忽略或关闭；一小时后再打开的
+ * 文件则什么提示也没有。这里把同样的信息放在用户正在看的地方。
  *
- * Deliberately not LSP4IJ's "a language server is available for *.go" banner, which offers to
- * build a second gopls from a template and shows even when gopls is already running. This one
- * disappears the moment gopls can be found.
+ * 刻意不使用 LSP4IJ 的“*.go 有可用的语言服务器”横幅：该横幅会提议根据模板
+ * 再构建一个 gopls，而且即使 gopls 已在运行也仍会显示。本横幅一旦能找到 gopls
+ * 就立即消失。
  */
 class GoSetupNotificationProvider : EditorNotificationProvider {
 

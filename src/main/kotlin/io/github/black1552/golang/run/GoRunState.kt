@@ -13,8 +13,8 @@ import io.github.black1552.golang.lsp.GoToolchain
 import java.nio.charset.StandardCharsets
 
 /**
- * Assembles and starts the `go` process. The toolchain is resolved at launch, the same way
- * the language server resolves it, so a Go installed after the IDE started still works.
+ * 组装并启动 `go` 进程。工具链在启动时解析，方式与语言服务器解析它相同，
+ * 因此 IDE 启动后才安装的 Go 仍然可用。
  */
 class GoRunState(
     private val configuration: GoRunConfiguration,
@@ -22,7 +22,7 @@ class GoRunState(
 ) : CommandLineState(environment) {
 
     init {
-        // Makes file:line in panics and `go test` failures clickable.
+        // 让 panic 和 `go test` 失败输出中的 file:line 可以点击。
         consoleBuilder.addFilter(
             RegexpFilter(
                 environment.project,
@@ -51,8 +51,8 @@ class GoRunState(
             commandLine.addParameters(ParametersListUtil.parse(configuration.programArguments))
         }
 
-        // The go directory first, so a `go` that is not on the IDE's PATH still resolves;
-        // the user's own variables win over it.
+        // 把 go 目录放在最前面，这样即使 `go` 不在 IDE 的 PATH 上也仍能解析；
+        // 用户自己的变量会覆盖它。
         val environmentVariables = LinkedHashMap<String, String>()
         environmentVariables.putAll(GoToolchain.environment())
         environmentVariables.putAll(configuration.envData.envs)

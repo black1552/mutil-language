@@ -8,10 +8,10 @@ import io.github.black1552.golang.deps.GoLibrariesService
 import io.github.black1552.golang.lsp.GoNotifications
 
 /**
- * Rebuilds the "Go Modules"/"Go SDK" entries in the IDE's External Libraries from the current
- * `go.mod`. Normally the plugin does this automatically on project open and when `go.mod`
- * changes; the action is the manual escape hatch (e.g. after editing dependencies outside the
- * IDE, or when `go.sum` was changed by a terminal command).
+ * 根据当前的 `go.mod`，重建 IDE 中 External Libraries 下的
+ * “Go Modules”/“Go SDK”条目。通常插件会在打开项目时以及 `go.mod` 变化时
+ * 自动完成此操作；本动作是手动备用途径（例如在 IDE 外部编辑依赖之后，
+ * 或 `go.sum` 被终端命令修改之后）。
  */
 class RefreshGoDependenciesAction : AnAction(
     "Refresh Go Dependencies",

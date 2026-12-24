@@ -23,7 +23,7 @@ object GoColors {
         TextAttributesKey.createTextAttributesKey("GO_BLOCK_COMMENT", DefaultLanguageHighlighterColors.BLOCK_COMMENT)
     val KEYWORD: TextAttributesKey =
         TextAttributesKey.createTextAttributesKey("GO_KEYWORD", DefaultLanguageHighlighterColors.KEYWORD)
-    /** `%s`, `%d`, ... verbs inside fmt/log format strings; same color as keywords by default. */
+    /** fmt/log 格式字符串中的 `%s`、`%d` ... 格式化动词；默认与关键字颜色相同。 */
     val FORMAT_VERB: TextAttributesKey =
         TextAttributesKey.createTextAttributesKey("GO_FORMAT_VERB", KEYWORD)
     val BUILTIN: TextAttributesKey =

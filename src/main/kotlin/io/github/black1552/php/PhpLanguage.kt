@@ -6,12 +6,11 @@ import com.intellij.openapi.util.IconLoader
 import javax.swing.Icon
 
 /**
- * The PHP language contributed by this plugin.
+ * 本插件提供的 PHP 语言。
  *
- * The id must stay "PHP": plugin.xml refers to it with `language="PHP"` in the file type,
- * parser definition, commenter, brace matcher, folding, structure view, parameter info,
- * call hierarchy and code block registrations, and LSP4IJ's `languageMapping` resolves the
- * same id to the `phpactor` server.
+ * 该 id 必须保持为 "PHP"：plugin.xml 在文件类型、解析器定义、注释器、括号匹配器、
+ * 折叠、结构视图、参数信息、调用层级和代码块注册中都以 `language="PHP"` 引用它，
+ * 而 LSP4IJ 的 `languageMapping` 会把同一个 id 解析到 `phpactor` 服务器。
  */
 object PhpLanguage : Language("PHP") {
 
@@ -20,7 +19,7 @@ object PhpLanguage : Language("PHP") {
     private fun readResolve(): Any = PhpLanguage
 }
 
-/** Icons used by the PHP contributions, in one place so code and resources cannot drift. */
+/** 供 PHP 相关贡献共用的图标，集中放在一处，避免代码与资源不一致。 */
 object PhpIcons {
 
     @JvmField
@@ -28,8 +27,8 @@ object PhpIcons {
 }
 
 /**
- * `.php` / `.phtml` file type. plugin.xml declares both extensions; [getDefaultExtension]
- * is only the fallback the platform uses when it has to pick one itself.
+ * `.php` / `.phtml` 文件类型。plugin.xml 声明了这两种扩展名；[getDefaultExtension]
+ * 只是平台在必须自行选择时使用的回退值。
  */
 object PhpFileType : LanguageFileType(PhpLanguage) {
 

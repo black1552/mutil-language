@@ -5,7 +5,7 @@ import com.intellij.execution.lineMarker.RunLineMarkerContributor
 import com.intellij.icons.AllIcons
 import com.intellij.psi.PsiElement
 
-/** The green arrow next to `func main()` and next to each test function. */
+/** 出现在 `func main()` 和每个测试函数旁边的绿色箭头。 */
 class GoRunLineMarkerContributor : RunLineMarkerContributor() {
 
     override fun getInfo(element: PsiElement): Info? {

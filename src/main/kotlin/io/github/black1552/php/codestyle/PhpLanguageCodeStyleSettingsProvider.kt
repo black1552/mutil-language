@@ -8,11 +8,11 @@ import com.intellij.psi.codeStyle.LanguageCodeStyleSettingsProvider
 import io.github.black1552.php.PhpLanguage
 
 /**
- * Contributes **Settings | Editor | Code Style | PHP**.
+ * 贡献 **Settings | Editor | Code Style | PHP**。
  *
- * Defaults follow PSR-12: four spaces per level, no tab characters, switch cases indented.
- * The indentation options feed the plugin's PHP formatter, which is used for "Reformat Code"
- * (PHP has no gofmt-like formatter here; the platform has no native PHP formatter either).
+ * 默认值遵循 PSR-12：每级四个空格、不使用制表符、switch 的 case 缩进。
+ * 缩进选项会提供给插件的 PHP 格式化器，用于 “Reformat Code”
+ * （这里没有类似 gofmt 的格式化器；平台本身也没有原生的 PHP 格式化器）。
  */
 class PhpLanguageCodeStyleSettingsProvider : LanguageCodeStyleSettingsProvider() {
 

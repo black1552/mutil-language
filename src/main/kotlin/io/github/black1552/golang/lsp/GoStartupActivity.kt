@@ -14,8 +14,8 @@ import io.github.black1552.golang.deps.GoLibrariesService
 import io.github.black1552.golang.settings.GoSettings
 
 /**
- * Tells the user once, on opening a Go project, when gopls is missing - rather than
- * letting them discover it as a silent lack of completion.
+ * 在打开 Go 项目时一次性告知用户 gopls 缺失，而不是让用户
+ * 自己发现补全悄无声息地失效。
  */
 class GoStartupActivity : ProjectActivity {
 
@@ -29,12 +29,12 @@ class GoStartupActivity : ProjectActivity {
         }
         GoErrorReporting.sendGoplsErrorsToLog(project)
 
-        // Contribute the Delve DAP debug adapter to LSP4IJ on first open, so the user can
-        // create a "Debug Adapter Protocol > Go - Delve" run configuration without setup.
+        // 首次打开时向 LSP4IJ 贡献 Delve DAP 调试适配器，这样用户无需额外设置
+        // 就能创建 "Debug Adapter Protocol > Go - Delve" 运行配置。
         GoDelveDap.ensureServerRegistered()
 
-        // External Libraries (Go modules / PHP vendor) are refreshed by LanguageDetectActivity
-        // for every project; here only the go.mod/go.sum change listener is registered.
+        // External Libraries（Go 模块 / PHP vendor）由 LanguageDetectActivity 为每个项目
+        // 刷新；这里只注册 go.mod/go.sum 的变更监听器。
         registerDependencyRefresh(project)
 
         if (settings.suppressMissingGoplsWarning) return
@@ -44,13 +44,13 @@ class GoStartupActivity : ProjectActivity {
     }
 
     /**
-     * LSP4IJ offers to create a gopls server from its own template on every `.go` file. That
-     * server duplicates the one this plugin registers and is the usual cause of
-     * `Cannot run program "gopls"`, because the template resolves gopls on the PATH only.
+     * 在每个 `.go` 文件上，LSP4IJ 都会提议根据它自己的模板创建一个 gopls 服务器。
+     * 该服务器与本插件注册的服务器重复，并且是 `Cannot run program "gopls"` 的常见
+     * 原因，因为模板只在 PATH 上解析 gopls。
      *
-     * The flag is LSP4IJ's own "Dismiss" state, and it is application wide: it also silences
-     * suggestions for other languages. So it is written exactly once, and never again - if the
-     * user turns the banner back on, opening the next Go project must not undo that.
+     * 这个标志是 LSP4IJ 自己的 "Dismiss" 状态，而且是应用级全局的：它还会让其他
+     * 语言的建议不再显示。因此只写入一次，绝不再写——如果用户重新打开了横幅，
+     * 打开下一个 Go 项目时绝不能把它撤销。
      */
     private fun suppressServerSuggestionBanner() {
         val properties = PropertiesComponent.getInstance()
@@ -59,7 +59,7 @@ class GoStartupActivity : ProjectActivity {
         LOG.info("Dismissed LSP4IJ's language server suggestion banner; this plugin already provides gopls.")
     }
 
-    /** Deliberately shallow: this runs on every project open and must stay cheap. */
+    /** 刻意保持浅层：这在每次打开项目时都会运行，必须保持低开销。 */
     private fun looksLikeGoProject(project: Project): Boolean {        val root = project.guessProjectDir() ?: return false
         if (containsGoFiles(root)) return true
         return root.children.orEmpty()
@@ -74,8 +74,8 @@ class GoStartupActivity : ProjectActivity {
         }
 
     /**
-     * Keeps the External Libraries entries in sync when `go.mod`/`go.sum` are saved, so a
-     * dependency added in the IDE or pulled in by `go get` appears without a manual refresh.
+     * 在 `go.mod`/`go.sum` 保存时保持 External Libraries 条目同步，使在 IDE 中
+     * 添加或通过 `go get` 拉取的依赖无需手动刷新即可出现。
      */
     private fun registerDependencyRefresh(project: Project) {
         project.messageBus.connect(project).subscribe(
@@ -95,7 +95,7 @@ class GoStartupActivity : ProjectActivity {
     private companion object {
         val LOG = logger<GoStartupActivity>()
 
-        /** LSP4IJ's own key, set by the Dismiss link on its suggestion banner. */
+        /** LSP4IJ 自己的键，由其建议横幅上的“关闭”链接设置。 */
         const val LSP4IJ_SUGGESTION_DISABLED = "lsp.install.server.notification.disabled"
     }
 }

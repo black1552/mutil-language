@@ -1,4 +1,11 @@
-# Go Language Helper
+# Multi Language
+
+English | [简体中文](CLAUDE.zh-CN.md)
+
+> **Note:** This guide describes the plugin's early Go-only architecture (originally
+> "Go Language Helper"). It has not yet been updated for PHP, Python, Lua,
+> JavaScript/TypeScript and Vue support added in 0.3.0; see [README.md](README.md) and
+> [docs/DETAIL.md](docs/DETAIL.md) for the current feature set.
 
 An IntelliJ Platform plugin that adds Go support to IDEs that do not ship it, primarily
 **PyCharm**, but it works in any IntelliJ-based IDE.
@@ -117,7 +124,7 @@ restarts the server so changes land immediately.
 ## Build commands
 
 ```bash
-./gradlew buildPlugin     # -> build/distributions/go-language-helper-<version>.zip
+./gradlew buildPlugin     # -> build/distributions/multi-language-<version>.zip
 ./gradlew runIde          # launches the IDE from gradle.properties with the plugin loaded
 ./gradlew test            # lexer tests
 ./gradlew verifyPlugin    # JetBrains plugin verifier (downloads IDEs)

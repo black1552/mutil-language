@@ -14,12 +14,12 @@ import io.github.black1552.format.BraceIndentFormatter
 import io.github.black1552.php.PhpLanguage
 
 /**
- * Serves **Reformat Code** for PHP files.
+ * 为 PHP 文件提供 **Reformat Code** 功能。
  *
- * The plugin has no PHP parser-backed formatting model, so reformatting is the brace-aware
- * re-indentation from [BraceIndentFormatter], driven by the indent options of
- * Settings | Editor | Code Style | PHP (spaces by default per PSR-12, tabs if configured).
- * Line breaks, strings, comments and everything after the indentation are preserved.
+ * 插件没有基于 PHP 解析器的格式化模型，因此重新格式化依赖于 [BraceIndentFormatter]
+ * 的括号感知重缩进，并由 Settings | Editor | Code Style | PHP 的缩进选项驱动
+ * （按 PSR-12 默认使用空格，若配置了制表符则使用制表符）。
+ * 换行、字符串、注释以及缩进之后的所有内容都会保留。
  */
 class PhpFormattingService : AbstractDocumentFormattingService() {
 
@@ -72,7 +72,7 @@ class PhpFormattingService : AbstractDocumentFormattingService() {
     }
 }
 
-/** Pure formatting logic, kept outside the service so the editor and tests can share it. */
+/** 纯格式化逻辑，置于服务之外，以便编辑器和测试共用。 */
 object PhpCodeFormatter {
 
     fun format(text: String, indentOptions: CommonCodeStyleSettings.IndentOptions): String {

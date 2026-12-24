@@ -8,11 +8,11 @@ import io.github.black1552.golang.lang.GoLanguage
 import java.io.File
 
 /**
- * What the gutter and the context menu can offer to run at a given place in a file.
+ * 在文件中的某个位置，装订线和上下文菜单可以提议运行什么。
  *
- * The parser builds a flat tree of tokens on purpose (see docs/parser.md), so there is no
- * `GoFunctionDeclaration` to ask. Recognising `func <name>` is a look-behind to the previous
- * meaningful token instead, which is all that "is this runnable" needs.
+ * 解析器有意构建的是扁平的 token 树（参见 docs/parser.md），所以并不存在
+ * `GoFunctionDeclaration` 可供查询。识别 `func <name>` 转而采用回溯前一个
+ * 有意义的 token 的方式，这正是判断“是否可运行”所需要的全部信息。
  */
 internal data class GoRunnable(
     val functionName: String,
@@ -22,7 +22,7 @@ internal data class GoRunnable(
     val suggestedName: String,
 )
 
-/** The name of the function declared at [element], when [element] is its name token. */
+/** 当 [element] 是函数名 token 时，返回在 [element] 处声明的函数名。 */
 internal fun declaredFunctionName(element: PsiElement): String? {
     if (element.language != GoLanguage) return null
     if (element.firstChild != null) return null
@@ -32,13 +32,13 @@ internal fun declaredFunctionName(element: PsiElement): String? {
         .firstOrNull { it !is PsiWhiteSpace && it !is PsiComment }
         ?: return null
 
-    // A method - func (r Receiver) Name() - is preceded by ')', not by 'func', and there is
-    // no run configuration worth offering for one.
+    // 方法 - func (r Receiver) Name() - 前面是 ')' 而不是 'func'，而且也不值得为
+    // 它提供运行配置。
     if (previous.node?.elementType != GoLanguage.tokens.KEYWORD || previous.text != "func") return null
     return element.text
 }
 
-/** True when the file opens with `package main`. */
+/** 当文件以 `package main` 开头时返回 true。 */
 internal fun isMainPackage(file: PsiFile): Boolean {
     var seenPackageKeyword = false
     for (child in file.children) {
@@ -80,9 +80,9 @@ internal fun runnableAt(element: PsiElement): GoRunnable? {
 }
 
 /**
- * `-run` takes a regular expression; anchor it so `TestFoo` does not also run `TestFooBar`.
- * Benchmarks are not executed by `-run` at all, so they use `-bench` (and `-run ^$` to keep
- * the ordinary tests out of the way). Fuzz targets run their seed corpus in test mode.
+ * `-run` 接受正则表达式；给它加上锚点，这样 `TestFoo` 就不会同时运行 `TestFooBar`。
+ * `-run` 根本不会执行基准测试，因此基准测试使用 `-bench`（并用 `-run ^$` 避开
+ * 普通测试）。Fuzz 目标在测试模式下运行其种子语料库。
  */
 private fun testFlagsFor(name: String): String =
     if (name.startsWith("Benchmark")) {
@@ -91,7 +91,7 @@ private fun testFlagsFor(name: String): String =
         "-run ^" + name + "\$"
     }
 
-/** `TestXxx`, `BenchmarkXxx`, `FuzzXxx` and `ExampleXxx`, as `go test` defines them. */
+/** `go test` 所定义的 `TestXxx`、`BenchmarkXxx`、`FuzzXxx` 和 `ExampleXxx`。 */
 private fun isTestFunctionName(name: String): Boolean {
     val prefix = TEST_PREFIXES.firstOrNull { name.startsWith(it) } ?: return false
     val rest = name.removePrefix(prefix)

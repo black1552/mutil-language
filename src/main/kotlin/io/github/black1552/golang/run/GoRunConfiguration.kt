@@ -35,9 +35,8 @@ class GoRunConfiguration(
         GoRunState(this, environment)
 
     /**
-     * Where the `go` process is started. Empty means "work it out": the module directory if
-     * one is obvious, otherwise the project root. Opening a repository whose `go.mod` sits in
-     * a subdirectory is common enough to be worth handling.
+     * `go` 进程的启动位置。留空表示“自动推断”：如果模块目录很明显就用它，
+     * 否则用项目根目录。仓库的 `go.mod` 位于子目录中的情况很常见，值得处理。
      */
     fun effectiveWorkingDirectory(): String? =
         workingDirectory.trim().takeIf { it.isNotEmpty() } ?: guessModuleDirectory(project)
@@ -90,7 +89,7 @@ class GoRunConfiguration(
     }
 }
 
-/** Project root when it holds a `go.mod`/`go.work`, else the first child directory that does. */
+/** 项目根目录包含 `go.mod`/`go.work` 时返回根目录，否则返回第一个包含它们的子目录。 */
 internal fun guessModuleDirectory(project: Project): String? {
     val base = project.basePath ?: return null
     val root = File(base)

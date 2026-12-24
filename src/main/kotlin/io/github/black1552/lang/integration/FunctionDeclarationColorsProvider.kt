@@ -10,23 +10,20 @@ import io.github.black1552.php.PhpColors
 import io.github.black1552.php.PhpLanguage
 
 /**
- * Unifies the colours of Go/PHP semantic tokens.
+ * 统一 Go/PHP 语义 token 的颜色。
  *
- * Two sources of colouring overlap in these files: the plugin's own syntax highlighter and
- * the language server's semantic tokens (applied by LSP4IJ). LSP4IJ paints semantic
- * `keyword` tokens with its own `LSP_KEYWORD` colour, which is a different theme entry from
- * the syntax highlighter's keyword colour - so keywords such as `func`/`function` could
- * appear in a different colour than the other keywords (and function calls looked different
- * from their declarations).
+ * 这些文件中存在两种重叠的着色来源：插件自身的语法高亮器和语言服务器的语义 token
+ * （由 LSP4IJ 应用）。LSP4IJ 会用自带的 `LSP_KEYWORD` 颜色绘制语义 `keyword` token，
+ * 那是与语法高亮器的关键字颜色不同的主题条目——因此 `func`/`function` 等关键字
+ * 可能与其他关键字颜色不一致（函数调用看起来也与声明不同）。
  *
- * This provider, registered for the `gopls` and `php-language-server` servers:
+ * 本提供器注册给 `gopls` 和 `php-language-server` 服务器：
  *
- *  - maps semantic `keyword` / `modifier` tokens to the language's normal keyword colour
- *    (the same [TextAttributesKey] the syntax highlighter uses for `func`/`function`), so
- *    every keyword uses the current "func keyword" colour from the active colour scheme;
- *  - maps semantic `function` / `method` tokens to the declaration colour, so calls and
- *    definitions match;
- *  - leaves every other token type (types, variables, strings, ...) to LSP4IJ's defaults.
+ *  - 将语义 `keyword` / `modifier` token 映射到该语言常规的关键字颜色
+ *    （与语法高亮器为 `func`/`function` 使用的同一个 [TextAttributesKey]），
+ *    使所有关键字都采用当前配色方案中的 "func keyword" 颜色；
+ *  - 将语义 `function` / `method` token 映射到声明颜色，使调用与定义一致；
+ *  - 其余所有 token 类型（类型、变量、字符串等）沿用 LSP4IJ 的默认值。
  */
 class FunctionDeclarationColorsProvider : DefaultSemanticTokensColorsProvider() {
 
@@ -42,9 +39,8 @@ class FunctionDeclarationColorsProvider : DefaultSemanticTokensColorsProvider() 
     }
 
     /**
-     * The syntax highlighter's keyword key for the file's language - exactly the key that
-     * colours `func` (Go) / `function` (PHP), resolved through the user's active colour
-     * scheme, so "all keywords = func colour" follows the theme automatically.
+     * 返回该文件语言对应的语法高亮器关键字键——正是为 `func`（Go）/ `function`（PHP）
+     * 着色的那个键，经由用户当前配色方案解析，因此 "所有关键字 = func 颜色" 会自动跟随主题。
      */
     private fun keywordColorOf(file: PsiFile): TextAttributesKey? = when (file.language) {
         GoLanguage -> GoColors.KEYWORD

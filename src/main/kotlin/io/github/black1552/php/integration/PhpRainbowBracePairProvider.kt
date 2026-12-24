@@ -5,13 +5,13 @@ import com.intellij.lang.BracePair
 import io.github.black1552.php.PhpTokenTypes
 
 /**
- * Optional Rainbow Brackets Lite integration (loaded only when that plugin is installed).
+ * 可选的 Rainbow Brackets Lite 集成（仅当安装了该插件时才加载）。
  *
- * Rainbow's own PHP support is contributed only when JetBrains' PHP plugin is present
- * (`php-brackets.xml` is an optional dependency config of Rainbow). In the unified/free IDE
- * that plugin is absent, so this provider lets Rainbow colour brackets in the PHP files
- * from this plugin. The parser in [io.github.black1552.lang.BracketNestingParser] provides
- * the nested PSI nodes Rainbow uses to compute levels.
+ * Rainbow 自带的 PHP 支持仅在存在 JetBrains 的 PHP 插件时才会提供
+ * （`php-brackets.xml` 是 Rainbow 的可选依赖配置）。在没有该插件的
+ * 统一版/免费版 IDE 中，这个提供者让 Rainbow 能为本插件处理的 PHP 文件
+ * 中的括号着色。[io.github.black1552.lang.BracketNestingParser] 中的解析器提供
+ * Rainbow 用来计算层级所需的嵌套 PSI 节点。
  */
 class PhpRainbowBracePairProvider : BracePairProvider {
 

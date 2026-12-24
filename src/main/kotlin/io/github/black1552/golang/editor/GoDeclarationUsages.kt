@@ -4,6 +4,8 @@ import com.intellij.codeInsight.navigation.actions.GotoDeclarationHandler
 import com.intellij.ide.DataManager
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionPlaces
+import com.intellij.openapi.actionSystem.ActionUiKind
+import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.editor.Editor
 import io.github.black1552.compat.FileEditorManagerCompat
@@ -15,22 +17,22 @@ import com.intellij.psi.util.PsiTreeUtil
 import io.github.black1552.golang.lang.GoLanguage
 
 /**
- * Restores "Go to Declaration **or Usages**" on a declaration.
+ * 在声明上恢复“转到声明 **或用法**”功能。
  *
- * On a usage, gopls answers `textDocument/definition` and LSP4IJ navigates - that already
- * works. On the declaration itself gopls answers with the caret's own position, the platform
- * sees a target it is already on, and reports "Cannot find declaration to go to".
+ * 在用法上，gopls 会响应 `textDocument/definition`，LSP4IJ 随之导航——这本来就能正常工作。
+ * 而在声明自身上，gopls 返回的是光标所在位置，平台看到目标就是当前位置，
+ * 于是报告“Cannot find declaration to go to”。
  *
- * IntelliJ would normally show usages instead, but it decides that from the PSI: it looks for
- * a named declaration under the caret. This plugin's PSI is a flat token stream with no such
- * node (see docs/parser.md), so the platform never takes that branch.
+ * IntelliJ 通常会改为显示用法，但它是根据 PSI 决定的：它会查找光标下的具名声明。
+ * 本插件的 PSI 是扁平的 token 流，没有这样的节点（见 docs/parser.md），
+ * 因此平台永远不会走这条分支。
  *
- * The token stream is enough to answer the narrower question "is this identifier the name in a
- * declaration", which is a syntactic question - exactly the half this plugin owns. When it is,
- * a synthetic target is returned whose navigation opens Find Usages, which LSP4IJ answers over
- * `textDocument/references`.
+ * 仅凭 token 流就足以回答更窄的问题：“这个标识符是否是声明中的名称”。
+ * 这是一个语法问题——正好是本插件负责的那一半。当答案为是时，
+ * 会返回一个合成目标，其导航会打开 Find Usages，而 LSP4IJ 会通过
+ * `textDocument/references` 来响应。
  */
-/** What kind of thing a declaration name declares, as the usages popup titles it. */
+/** 声明名称所声明的种类，用法弹窗即以此作为标题。 */
 internal enum class GoDeclarationKind(val displayName: String) {
     TYPE("Type"),
     FUNCTION("Function"),
@@ -56,10 +58,10 @@ class GoGotoDeclarationHandler : GotoDeclarationHandler {
 }
 
 /**
- * Classifies a declaration name from the token stream alone.
+ * 仅根据 token 流对声明名称进行分类。
  *
- * Shared by the Ctrl+B handler and the usages popup title, so both agree on what counts as a
- * declaration and on what to call it.
+ * 由 Ctrl+B 处理器和用法弹窗标题共用，因此二者对什么算声明以及如何称呼它
+ * 保持一致。
  */
 internal object GoDeclarations {
 
@@ -70,16 +72,16 @@ internal object GoDeclarations {
         "const" to GoDeclarationKind.CONSTANT,
     )
 
-    /** A receiver list is a handful of tokens; anything longer is not one. */
+    /** 接收者列表只有寥寥几个 token；更长的不可能是接收者列表。 */
     private const val MAX_RECEIVER_TOKENS = 64
 
     /**
-     * The kind of declaration [element] names, or null when it names nothing.
+     * [element] 所命名的声明种类；若它没有命名任何声明则返回 null。
      *
-     * Covers `type T`, `func f`, `var v`, `const c`, `v := ...` and the name in
-     * `func (r Receiver) Name(...)`. Struct fields and parameters are not covered: those need
-     * to know which construct encloses them, and a miss costs nothing beyond the message
-     * Ctrl+B gave before.
+     * 覆盖 `type T`、`func f`、`var v`、`const c`、`v := ...`，以及
+     * `func (r Receiver) Name(...)` 中的名称。不包括结构体字段和参数：
+     * 判断它们需要知道其外层结构；而漏判只会得到 Ctrl+B 之前给出的
+     * 那条消息，别无其他代价。
      */
     fun kindAt(element: PsiElement): GoDeclarationKind? {
         if (element.language != GoLanguage) return null
@@ -94,11 +96,11 @@ internal object GoDeclarations {
     }
 
     /**
-     * `func (r Receiver) Name(...)` - the name is preceded by the receiver's closing paren.
+     * `func (r Receiver) Name(...)`——名称前面是接收者的右括号。
      *
-     * Walking back over matched parens to the receiver's `(` and finding `func` in front of it
-     * is exact rather than a guess: paren counting is not parsing, and the flat token stream
-     * supports it. The walk is bounded because it runs on every Ctrl-hover.
+     * 越过配对的括号回溯到接收者的 `(`，并确认它前面是 `func`，这是一种精确判断
+     * 而非猜测：括号计数不是解析，扁平的 token 流就足以支持这一做法。由于每次
+     * Ctrl 悬停都会执行，该回溯过程设有长度上限。
      */
     private fun isMethodName(element: PsiElement): Boolean {
         if (nextMeaningful(element)?.node?.elementType != GoLanguage.tokens.LPAREN) return false
@@ -137,7 +139,7 @@ internal object GoDeclarations {
 private class ShowUsagesTarget(private val declaration: PsiElement) : FakePsiElement() {
 
     private companion object {
-        /** LSP4IJ's references action first; the platform's own as a fallback if it is gone. */
+        /** 优先使用 LSP4IJ 的引用动作；若其不存在，则回退到平台自带的动作。 */
         val LSP_REFERENCE_ACTIONS = listOf("LSP.GotoReference", "ShowUsages", "FindUsages")
     }
 
@@ -151,13 +153,23 @@ private class ShowUsagesTarget(private val declaration: PsiElement) : FakePsiEle
         val project = declaration.project
         val editor = FileEditorManagerCompat.getInstance(project).selectedTextEditor ?: return
         val actions = ActionManager.getInstance()
-        // LSP4IJ's own action asks gopls for references only, and renders them in the same
-        // popup the platform uses. The platform's ShowUsages goes through LSP4IJ's usage
-        // searcher instead, which folds implementations and type definitions in beside the
-        // references - on an interface method that means every other implementer of the
-        // method in the standard library, which is not what Ctrl+B means anywhere else.
+        // LSP4IJ 自带的动作只向 gopls 请求引用，并把它们渲染在与平台
+        // 相同的弹窗中。平台的 ShowUsages 则走 LSP4IJ 的用法
+        // 搜索器，它会把实现和类型定义一并归入引用结果——对于接口方法，
+        // 这意味着标准库中该方法的每一个其他实现者都会出现，
+        // 而这并非 Ctrl+B 在其他任何地方的含义。
         val action = LSP_REFERENCE_ACTIONS.firstNotNullOfOrNull { actions.getAction(it) } ?: return
         val dataContext = DataManager.getInstance().getDataContext(editor.contentComponent)
-        ActionUtil.invokeAction(action, dataContext, ActionPlaces.UNKNOWN, null, null)
+        // 与 `invokeAction` 过去为非弹窗位置构造的事件相同；`UNKNOWN` 不是弹窗
+        // 位置，因此 UI 类型为 NONE。
+        val event = AnActionEvent.createEvent(
+            action,
+            dataContext,
+            null,
+            ActionPlaces.UNKNOWN,
+            ActionUiKind.NONE,
+            null,
+        )
+        ActionUtil.performAction(action, event)
     }
 }

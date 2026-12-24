@@ -5,7 +5,7 @@ import com.intellij.psi.tree.IElementType
 import com.intellij.psi.tree.IFileElementType
 import com.intellij.psi.tree.TokenSet
 
-/** One set of token types per contributed language. */
+/** 本插件贡献的每种语言各有一组 token 类型。 */
 class GoTokenTypes(private val language: Language) {
 
     private fun t(debugName: String) = IElementType(debugName, language)
@@ -33,7 +33,7 @@ class GoTokenTypes(private val language: Language) {
     val LBRACKET: IElementType = t("LBRACKET")
     val RBRACKET: IElementType = t("RBRACKET")
 
-    /** Composite node that wraps a balanced bracket pair for PSI-aware integrations. */
+    /** 复合节点，包裹一对匹配的括号，供能感知 PSI 的集成使用。 */
     val PAIR: IElementType = t("BRACKET_PAIR")
 
     val COMMENTS: TokenSet = TokenSet.create(LINE_COMMENT, BLOCK_COMMENT)

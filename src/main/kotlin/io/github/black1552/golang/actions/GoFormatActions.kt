@@ -14,9 +14,9 @@ import io.github.black1552.golang.lsp.GoToolchain
 import java.io.File
 
 /**
- * Runs a formatter executable (`gofmt`, `goimports`) on the current Go file and reloads it
- * from disk. This does not depend on the language server, which matters when the user wants
- * a deterministic `gofmt`/`goimports` result (or when gopls is not running).
+ * 对当前 Go 文件运行格式化程序可执行文件（`gofmt`、`goimports`），并从磁盘重新加载该文件。
+ * 此过程不依赖语言服务器，这一点在用户希望获得确定性的 `gofmt`/`goimports` 结果
+ * （或 gopls 未运行）时很重要。
  */
 abstract class GoFileFormatAction(
     actionText: String,
@@ -69,7 +69,7 @@ abstract class GoFileFormatAction(
     private fun goFile(e: AnActionEvent): VirtualFile? =
         e.getData(CommonDataKeys.VIRTUAL_FILE)?.takeIf { it.extension == "go" && !it.isDirectory }
 
-    /** The formatter next to the discovered `go` binary, then GOPATH/bin, then PATH. */
+    /** 先查找已发现的 `go` 二进制文件旁边的格式化程序，然后查找 GOPATH/bin，最后查找 PATH。 */
     private fun findExecutable(): File? {
         val suffixes = if (System.getProperty("os.name").lowercase().contains("win")) {
             listOf("$executableName.exe", executableName)
@@ -90,14 +90,14 @@ abstract class GoFileFormatAction(
     }
 }
 
-/** `gofmt -w` on the current file. */
+/** 对当前文件执行 `gofmt -w`。 */
 class GoFmtAction : GoFileFormatAction(
     "gofmt",
     "gofmt",
     "Format the current Go file with gofmt",
 )
 
-/** `goimports -w` on the current file: formatting plus import organization. */
+/** 对当前文件执行 `goimports -w`：格式化并整理 import。 */
 class GoImportsAction : GoFileFormatAction(
     "goimports",
     "goimports",

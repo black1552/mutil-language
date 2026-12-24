@@ -1,7 +1,7 @@
 <idea-plugin>
-    <!-- Loaded only when Rainbow Brackets Lite is installed (optional <depends>).
-         Supplies the bracket pairs for the Go and PHP languages contributed by this plugin,
-         so Rainbow can colour their brackets like it does for Java/Kotlin/etc. -->
+    <!-- 仅在安装 Rainbow Brackets Lite 时加载（可选 <depends>）。
+         为本插件贡献的 Go 和 PHP 语言提供括号对，
+         使 Rainbow 能像对待 Java/Kotlin 等语言那样为它们的括号着色。 -->
     <extensions defaultExtensionNs="izhangzhihao.rainbow.brackets.lite">
         <bracePairProvider
                 language="Go"

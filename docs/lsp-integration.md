@@ -1,5 +1,7 @@
 # LSP integration
 
+English | [简体中文](lsp-integration.zh-CN.md)
+
 **Files:** `lsp/GoplsServer.kt`, `lsp/GoStartupActivity.kt`, plus the
 `com.redhat.devtools.lsp4ij` extensions in `plugin.xml`
 

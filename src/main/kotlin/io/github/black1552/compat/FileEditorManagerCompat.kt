@@ -5,18 +5,16 @@ import com.intellij.openapi.project.Project
 import java.lang.reflect.Method
 
 /**
- * Version-independent access to `FileEditorManager.getInstance(project)`.
+ * 以不依赖平台版本的方式访问 `FileEditorManager.getInstance(project)`。
  *
- * In recent platform versions `FileEditorManager` is Kotlin code and `getInstance` lives in its
- * companion object. Kotlin call sites compiled against such a version emit a
- * `FileEditorManager.Companion` access, which older IDEs (2025.1, where the class is still Java
- * with a plain static method) do not have - the Plugin Verifier reports that as "Access to
- * unresolved class FileEditorManager.Companion".
+ * 在较新的平台版本中，`FileEditorManager` 是 Kotlin 代码，`getInstance` 位于其伴生对象中。
+ * 针对此类版本编译的 Kotlin 调用点会生成对 `FileEditorManager.Companion` 的访问，
+ * 而较旧的 IDE（2025.1，此时该类仍是带普通静态方法的 Java 类）没有该符号——
+ * Plugin Verifier 会将其报告为 "Access to unresolved class FileEditorManager.Companion"。
  *
- * Both platforms keep the JVM static `getInstance(Project)` method for Java callers, so this
- * helper invokes it reflectively: no companion reference ends up in the plugin bytecode and the
- * call works on every supported IDE. The lookup is cached; the method is only used on startup
- * and when Ctrl+B is pressed on a Go declaration.
+ * 两种平台都为 Java 调用方保留了 JVM 静态方法 `getInstance(Project)`，因此本辅助工具
+ * 通过反射调用它：插件字节码中不会出现对伴生对象的引用，且该调用在所有受支持的 IDE 上
+ * 都能工作。查找结果会缓存；该方法仅用于启动时，以及在 Go 声明上按 Ctrl+B 时。
  */
 object FileEditorManagerCompat {
 

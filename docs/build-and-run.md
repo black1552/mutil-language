@@ -1,5 +1,7 @@
 # Building, running and installing
 
+English | [简体中文](build-and-run.zh-CN.md)
+
 ## Prerequisites
 
 - **JDK 21, exactly.** `build.gradle.kts` declares `jvmToolchain(21)`, and that is not a
@@ -19,7 +21,7 @@
 
   ```powershell
   $env:JAVA_HOME = "C:\Program Files\JetBrains\WebStorm 2025.3.2\jbr"
-  & "$env:JAVA_HOMEin\java.exe" -version
+  & "$env:JAVA_HOME\bin\java.exe" -version
   ```
 
   Gradle only needs *a* JDK 21 somewhere; the JVM that launches Gradle can be any version.
@@ -58,7 +60,7 @@ plugin keeps loading after IDE updates instead of being disabled by every releas
 ## Commands
 
 ```bash
-./gradlew buildPlugin   # build/distributions/go-language-helper-0.1.0.zip
+./gradlew buildPlugin   # build/distributions/multi-language-0.3.0.zip
 ./gradlew runIde        # sandbox IDE with this plugin + LSP4IJ preinstalled
 ./gradlew test          # lexer tests
 ./gradlew verifyPlugin  # JetBrains plugin verifier (downloads IDEs to verify against)
@@ -90,14 +92,14 @@ Stop the IDE to end the Gradle task.
    Without it this plugin will not enable, because it declares a hard dependency.
 2. `./gradlew buildPlugin`.
 3. **Settings | Plugins | ⚙ | Install Plugin from Disk...** and pick
-   `build/distributions/go-language-helper-0.1.0.zip`.
+   `build/distributions/multi-language-0.3.0.zip`.
 4. Restart the IDE.
 5. Configure, if anything needs configuring, in **Settings | Languages & Frameworks | Go**.
 
 To truly bundle it with an installation instead, for example to hand someone a preconfigured
 IDE, unzip the distribution into the IDE's `plugins` directory
 (`C:\Program Files\JetBrains\PyCharm 2025.3.1.1\plugins\`) so that
-`plugins/go-language-helper/lib/*.jar` exists, and do the same with the LSP4IJ zip. That
+`plugins/multi-language/lib/*.jar` exists, and do the same with the LSP4IJ zip. That
 directory is normally write-protected, and IDE updates will not carry the plugin forward, so
 install-from-disk is the better default.
 

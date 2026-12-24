@@ -1,5 +1,7 @@
 # Architecture
 
+English | [简体中文](architecture.zh-CN.md)
+
 ## The split
 
 The plugin has two halves that barely talk to each other.

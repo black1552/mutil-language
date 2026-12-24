@@ -17,10 +17,10 @@ import io.github.black1552.golang.run.guessModuleDirectory
 import java.nio.charset.StandardCharsets
 
 /**
- * Runs one `go` subcommand in the module directory and shows it in the Run tool window,
- * the same surface a run configuration uses. This is the replacement for the "tool
- * window" entries GoLand offers (go mod tidy, go generate, go work ...) without adding a
- * configuration type per subcommand.
+ * 在当前模块目录中运行一个 `go` 子命令，并在 Run 工具窗口中显示输出，
+ * 这与运行配置使用的是同一个界面。它替代了 GoLand 提供的“工具窗口”
+ * 条目（go mod tidy、go generate、go work ...），无需为每个子命令
+ * 新增一种配置类型。
  */
 abstract class GoConsoleAction(
     private val actionText: String,
@@ -66,11 +66,11 @@ abstract class GoConsoleAction(
     }
 }
 
-/** `go mod tidy` for the current module. */
+/** 对当前模块执行 `go mod tidy`。 */
 class GoModTidyAction : GoConsoleAction("go mod tidy", listOf("mod", "tidy"))
 
-/** `go generate ./...` for the current module. */
+/** 对当前模块执行 `go generate ./...`。 */
 class GoGenerateAction : GoConsoleAction("go generate ./...", listOf("generate", "./..."))
 
-/** `go vet ./...` from the module root, without creating a run configuration. */
+/** 从模块根目录执行 `go vet ./...`，无需创建运行配置。 */
 class GoVetAction : GoConsoleAction("go vet ./...", listOf("vet", "./..."))

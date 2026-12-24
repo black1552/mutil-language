@@ -7,8 +7,8 @@ import com.intellij.openapi.util.Ref
 import com.intellij.psi.PsiElement
 
 /**
- * Turns "Run 'main'" in the gutter or the context menu into a real configuration, so the
- * gutter icons have something to invoke and the result is editable afterwards.
+ * 把装订线或上下文菜单中的 "Run 'main'" 变成真正的运行配置，使装订线图标有
+ * 可调用的目标，并且结果之后可以编辑。
  */
 class GoRunConfigurationProducer : LazyRunConfigurationProducer<GoRunConfiguration>() {
 

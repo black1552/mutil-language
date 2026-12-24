@@ -1,5 +1,7 @@
 # Toolchain discovery and installation
 
+English | [简体中文](toolchain.zh-CN.md)
+
 **Files:** `lsp/GoToolchain.kt`, `lsp/GoplsInstaller.kt`
 
 ## The problem

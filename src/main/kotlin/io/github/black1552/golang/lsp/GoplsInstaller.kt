@@ -25,7 +25,7 @@ object GoNotifications {
     fun error(project: Project?, title: String, content: String) =
         notify(project, title, content, NotificationType.ERROR)
 
-    /** Shown when a Go file is opened but no gopls binary can be found. */
+    /** 当打开 Go 文件但找不到 gopls 可执行文件时显示。 */
     fun goplsNotFound(project: Project?) {
         val settings = GoSettings.getInstance()
         if (settings.suppressMissingGoplsWarning) return
@@ -61,7 +61,7 @@ object GoNotifications {
     }
 }
 
-/** Runs `go install golang.org/x/tools/gopls@latest` in the background. */
+/** 在后台运行 `go install golang.org/x/tools/gopls@latest`。 */
 object GoplsInstaller {
 
     private const val GOPLS_MODULE = "golang.org/x/tools/gopls@latest"

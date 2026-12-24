@@ -17,13 +17,13 @@ import io.github.black1552.golang.lsp.GoToolchain
 import java.io.File
 
 /**
- * Publishes Go modules and the Composer `vendor/` directory to the IntelliJ project model, so
- * they are listed under External Libraries.
+ * 将 Go 模块和 Composer 的 `vendor/` 目录发布到 IntelliJ 项目模型，使它们
+ * 列在 External Libraries 下。
  *
- * One **library per Go module** is created, named exactly as the module appears in `go.mod`:
- * `github.com/gogf/gf/v2@v2.10.5`. The library table lives on a persistent module (a
- * non-persistent module is invisible to the Project view) and every directory is registered
- * as both a CLASSES and a SOURCES root (External Libraries renders CLASSES roots).
+ * **每个 Go 模块对应一个库**，其名称与 `go.mod` 中的模块名称完全一致：
+ * `github.com/gogf/gf/v2@v2.10.5`。库表位于持久化模块上（非持久化模块
+ * 在 Project 视图中不可见），并且每个目录同时注册为 CLASSES 和 SOURCES 根
+ * （External Libraries 渲染的是 CLASSES 根）。
  */
 object GoLibrariesService {
 
@@ -34,18 +34,18 @@ object GoLibrariesService {
     const val GO_SDK_LIBRARY: String = "Go SDK"
     const val PHP_VENDOR_LIBRARY: String = "PHP Vendor"
 
-    /** How long to wait before the second, post-initialisation sync. */
+    /** 第二次（初始化完成后的）同步之前等待的时长。 */
     private const val SETTLE_DELAY_MS: Long = 10_000
 
     /**
-     * Startup entry point: publishes the libraries now and then once more after the project
-     * model has settled.
+     * 启动入口：立即发布这些库，随后在项目模型稳定之后
+     * 再同步一次。
      *
-     * The first sync can run while the project is still initialising (Project View init,
-     * workspace-model sync are logged right after it); a later model reload may then redraw
-     * External Libraries from the state before the libraries were added, which looks like the
-     * tree "flashing" and losing the entries. Re-applying after a short delay makes the
-     * libraries stick in the final model without the user having to reload the project.
+     * 第一次同步可能在项目仍在初始化时运行（Project View 初始化、工作区模型同步
+     * 会紧随其后记录日志）；之后模型重新加载时，可能会用添加这些库之前的状态
+     * 重绘 External Libraries，看起来就像树“闪烁”了一下并丢失了条目。
+     * 稍作延迟后重新应用，可以让这些库保留在最终模型中，
+     * 而无需用户重新加载项目。
      */
     fun scheduleStartupSync(project: Project) {
         scheduleSync(project)
@@ -59,7 +59,7 @@ object GoLibrariesService {
         }
     }
 
-    /** Rebuilds the libraries on a pooled thread and commits the model under a write action. */
+    /** 在线程池线程上重建库，并在写操作中提交模型。 */
     fun scheduleSync(project: Project) {
         ApplicationManager.getApplication().executeOnPooledThread {
             if (project.isDisposed) return@executeOnPooledThread
@@ -95,7 +95,7 @@ object GoLibrariesService {
         try {
             tableModel = rootModel.moduleLibraryTable.modifiableModel
 
-            // The previous plugin version used one aggregate library called "Go Modules".
+            // 旧版插件使用一个名为 "Go Modules" 的聚合库。
             tableModel.getLibraryByName(LEGACY_GO_MODULES_LIBRARY)?.let { tableModel!!.removeLibrary(it) }
 
             val desiredModules = layout.modules.associateBy { it.libraryName }
@@ -103,7 +103,7 @@ object GoLibrariesService {
                 replaceLibrary(tableModel, name, listOf(goModule.dir))
             }
 
-            // Drop stale module libraries from earlier runs (module no longer required).
+            // 删除之前运行遗留的过期模块库（模块已不再被需要）。
             val stale = tableModel.libraries.asSequence()
                 .filter { library ->
                     val name = library.name
@@ -181,8 +181,8 @@ object GoLibrariesService {
     private fun ensureModule(project: Project): Module? {
         val manager = ModuleManager.getInstance(project)
         manager.modules.firstOrNull { it.name == MODULE_NAME }?.let { return it }
-        // Attach to an existing module when there is one: it is already visible in the Project
-        // view, so its External Libraries are rendered.
+        // 如果存在现有模块，就挂载到它上面：它已在 Project 视图中可见，
+        // 因此其 External Libraries 才会被渲染。
         manager.modules.firstOrNull()?.let { return it }
         return try {
             val base = project.basePath ?: return null

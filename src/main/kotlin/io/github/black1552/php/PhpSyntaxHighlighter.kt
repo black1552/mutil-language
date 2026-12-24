@@ -13,12 +13,12 @@ import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 
 /**
- * Colour keys of the PHP language. Every key is based on a
- * [DefaultLanguageHighlighterColors] entry, so the PHP colours follow the active colour
- * scheme out of the box; the separate keys only exist so a scheme can override PHP alone.
+ * PHP 语言的颜色键。每个键都基于一个
+ * [DefaultLanguageHighlighterColors] 条目，因此 PHP 配色开箱即遵循当前
+ * 配色方案；单独定义这些键只是为了让某个方案可以只覆盖 PHP。
  *
- * The key names are prefixed `PHP_` so they cannot collide with the Go keys of the same
- * plugin or with the official PHP plugin's keys.
+ * 键名都带有 `PHP_` 前缀，因此不会与同一插件中的 Go 键
+ * 或官方 PHP 插件的键冲突。
  */
 object PhpColors {
 
@@ -58,7 +58,7 @@ object PhpColors {
     val DOT: TextAttributesKey =
         TextAttributesKey.createTextAttributesKey("PHP_DOT", DefaultLanguageHighlighterColors.DOT)
 
-    /** `<?php`, `<?=` and `?>`. */
+    /** `<?php`、`<?=` 和 `?>`。 */
     val TAG: TextAttributesKey =
         TextAttributesKey.createTextAttributesKey("PHP_TAG", DefaultLanguageHighlighterColors.METADATA)
 
@@ -66,7 +66,7 @@ object PhpColors {
         TextAttributesKey.createTextAttributesKey("PHP_BAD_CHARACTER", HighlighterColors.BAD_CHARACTER)
 }
 
-/** Paints the tokens produced by [PhpLexer]; the semantic layer is phpactor's. */
+/** 为 [PhpLexer] 产出的 token 着色；语义层由 phpactor 提供。 */
 class PhpSyntaxHighlighter : SyntaxHighlighterBase() {
 
     override fun getHighlightingLexer(): Lexer = PhpLexer()
@@ -97,7 +97,7 @@ class PhpSyntaxHighlighter : SyntaxHighlighterBase() {
     }
 }
 
-/** Registered in plugin.xml as `lang.syntaxHighlighterFactory` for language `PHP`. */
+/** 在 plugin.xml 中注册为语言 `PHP` 的 `lang.syntaxHighlighterFactory`。 */
 class PhpSyntaxHighlighterFactory : SyntaxHighlighterFactory() {
 
     override fun getSyntaxHighlighter(project: Project?, virtualFile: VirtualFile?): SyntaxHighlighter =

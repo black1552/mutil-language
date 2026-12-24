@@ -8,17 +8,17 @@ import com.redhat.devtools.lsp4ij.settings.ProjectLanguageServerSettings
 import io.github.black1552.golang.settings.GoSettings
 
 /**
- * Sends gopls' error responses to the LSP console instead of a balloon per request.
+ * 将 gopls 的错误响应发送到 LSP 控制台，而不是为每个请求弹出一个气泡通知。
  *
- * gopls answers with an error for any file it has no package metadata for, and the standard
- * library's `builtin.go` is permanently one of those: it is a documentation-only pseudo
- * package that belongs to no build. Opening it - which is where "go to definition" on `string`
- * or `len` lands - makes every feature request for that file fail, so one navigation produces
- * a stream of balloons for semanticTokens, inlayHint, codeLens and the rest.
+ * 对于任何没有包元数据的文件，gopls 都会返回错误，而标准库的 `builtin.go` 始终是
+ * 其中之一：它是一个仅用于文档的伪包，不属于任何构建。打开它——也就是在 `string`
+ * 或 `len` 上执行“转到定义”后跳转到的位置——会使该文件的所有功能请求都失败，
+ * 因此一次导航就会产生一连串针对 semanticTokens、inlayHint、codeLens 等功能的
+ * 气泡通知。
  *
- * The errors are real and worth keeping, just not worth interrupting for; this is the same
- * switch as the balloon's own "Disable error reporting" link, applied once so the user is
- * never the one who has to find it.
+ * 这些错误是真实的，值得保留，但不值得为此打断用户；这与气泡通知自带的
+ * “禁用错误报告”链接是同一个开关，只应用一次，
+ * 用户永远不必自己去找它。
  */
 internal object GoErrorReporting {
 
@@ -32,7 +32,7 @@ internal object GoErrorReporting {
 
         runCatching {
             val serverSettings = project.getService(ProjectLanguageServerSettings::class.java) ?: return
-            // Reuse the existing record when there is one, so trace level and debug port survive.
+            // 如果已有记录就复用它，以便保留跟踪级别和调试端口。
             val target = serverSettings.getLanguageServerSettings(GOPLS_SERVER_ID)
                 ?: LanguageServerSettings.LanguageServerDefinitionSettings()
             target.errorReportingKind = ErrorReportingKind.in_log
@@ -40,8 +40,8 @@ internal object GoErrorReporting {
             settings.goplsErrorReportingApplied = true
             LOG.info("gopls errors will be written to the LSP console instead of notifications.")
         }.onFailure {
-            // LSP4IJ's settings classes carry no compatibility promise. Losing this is a
-            // cosmetic regression, never a reason to break opening a Go project.
+            // LSP4IJ 的设置类不提供任何兼容性承诺。失去这项功能只是外观上的退化，
+            // 绝不能成为破坏 Go 项目打开流程的理由。
             LOG.info("Could not set gopls error reporting: " + it.message)
         }
     }

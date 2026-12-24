@@ -1,6 +1,6 @@
 package io.github.black1552.golang.format
 
-import com.intellij.execution.configurations.PathEnvironmentVariableUtil
+import io.github.black1552.compat.PathScanner
 import com.intellij.formatting.FormattingContext
 import com.intellij.formatting.service.AbstractDocumentFormattingService
 import com.intellij.formatting.service.FormattingService
@@ -19,13 +19,13 @@ import java.nio.charset.StandardCharsets
 import java.util.concurrent.TimeUnit
 
 /**
- * Serves **Reformat Code** for Go files.
+ * 为 Go 文件提供 **Reformat Code** 功能。
  *
- * The IDE has no native Go formatter in this plugin. When the user keeps the Go default (tabs)
- * and `gofmt` is installed, the document is formatted with `gofmt`, which is the canonical Go
- * formatter. When spaces are configured, or `gofmt` is not installed, the brace-aware
- * [BraceIndentFormatter] re-indents the document with the indentation from
- * Settings | Editor | Code Style | Go.
+ * 本插件在 IDE 中并不自带原生 Go 格式化器。当用户保留 Go 的默认设置（制表符）
+ * 且已安装 `gofmt` 时，文档会使用 `gofmt` 格式化，它是 Go 的规范格式化器。
+ * 当配置为使用空格，或未安装 `gofmt` 时，则会使用能识别花括号的
+ * [BraceIndentFormatter]，按照 Settings | Editor | Code Style | Go 中的缩进设置
+ * 重新缩进文档。
  */
 class GoFormattingService : AbstractDocumentFormattingService() {
 
@@ -75,7 +75,7 @@ class GoFormattingService : AbstractDocumentFormattingService() {
     }
 }
 
-/** Pure formatting logic, kept outside the service so the editor and tests can share it. */
+/** 纯格式化逻辑，放在服务之外，以便编辑器和测试共用。 */
 object GoCodeFormatter {
 
     fun format(text: String, indentOptions: CommonCodeStyleSettings.IndentOptions): String {
@@ -93,7 +93,7 @@ object GoCodeFormatter {
         )
     }
 
-    /** Runs `gofmt` over stdin and returns its stdout, or null when gofmt is missing or fails. */
+    /** 通过 stdin 运行 `gofmt` 并返回其 stdout；若 gofmt 缺失或运行失败则返回 null。 */
     private fun gofmt(text: String): String? {
         val executable = findGofmt() ?: return null
         return try {
@@ -117,8 +117,8 @@ object GoCodeFormatter {
     }
 
     private fun findGofmt(): File? {
-        PathEnvironmentVariableUtil.findExecutableInPathOnAnyOS("gofmt")?.let { return it }
-        // gofmt usually lives next to the go binary (D:\Go\bin\gofmt.exe).
+        PathScanner.findFirst("gofmt")?.toFile()?.let { return it }
+        // gofmt 通常与 go 二进制文件位于同一目录（D:\Go\bin\gofmt.exe）。
         GoToolchain.findGo()?.parent?.resolve(GoToolchain.executableName("gofmt"))?.toFile()
             ?.takeIf { it.isFile }
             ?.let { return it }

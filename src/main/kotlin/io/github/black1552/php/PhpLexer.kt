@@ -5,21 +5,21 @@ import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 
 /**
- * Hand written lexer for PHP, good enough for syntax colouring, comment/brace handling and
- * word selection. Semantics (types, symbols, errors) come from phpactor over LSP.
+ * 手写的 PHP 词法分析器，足以支持语法着色、注释/括号处理以及
+ * 单词选择。语义（类型、符号、错误）由 phpactor 通过 LSP 提供。
  *
- * Every token is scanned from its own start offset and [getState] is always 0, so the lexer
- * is restartable at any token boundary and does not carry context between tokens. That is the
- * same contract as the Go lexer in `io.github.black1552.golang.lexer.GoLexer`, and it is why a
- * string or comment is scanned purely from its opening delimiter.
+ * 每个 token 都从自身的起始偏移开始扫描，且 [getState] 始终为 0，因此词法分析器
+ * 可在任意 token 边界重新开始，且不在 token 之间携带上下文。这与
+ * `io.github.black1552.golang.lexer.GoLexer` 中的 Go 词法分析器遵循同一约定，
+ * 也是字符串或注释完全从其起始定界符开始扫描的原因。
  *
- * Covered: keywords (case insensitive), identifiers, `$variables`, numbers, single and double
- * quoted strings (backtick shell strings share the double-quoted token), `//`, `#` and
- * `/* */` comments, `<?php` / `<?=` / `?>` tags, operators and whitespace.
+ * 覆盖范围：关键字（大小写不敏感）、标识符、`$variables`、数字、单引号和双引号
+ * 字符串（反引号 shell 字符串与双引号字符串共用同一个 token）、`//`、`#` 和
+ * `/* */` 注释、`<?php` / `<?=` / `?>` 标签、运算符以及空白字符。
  *
- * Deliberately not covered, because they need real parser context or a lexer state:
- * heredoc/nowdoc bodies (their delimiters come out as operators around plain tokens), inline
- * HTML outside the PHP tags, and string interpolation (the whole literal is one string token).
+ * 有意不覆盖以下内容，因为它们需要真正的解析器上下文或词法状态：
+ * heredoc/nowdoc 正文（其定界符会作为普通 token 周围的运算符出现）、PHP 标签之外的
+ * 内联 HTML，以及字符串插值（整个字面量是一个字符串 token）。
  */
 class PhpLexer : LexerBase() {
 
@@ -78,13 +78,13 @@ class PhpLexer : LexerBase() {
 
         if (c == SINGLE_QUOTE) return quoted(SINGLE_QUOTE, types.SINGLE_QUOTED_STRING)
         if (c == DOUBLE_QUOTE) return quoted(DOUBLE_QUOTE, types.DOUBLE_QUOTED_STRING)
-        // A backtick string runs a shell command and interpolates like a double-quoted one.
+        // 反引号字符串会执行 shell 命令，并且像双引号字符串一样支持插值。
         if (c == BACKTICK) return quoted(BACKTICK, types.DOUBLE_QUOTED_STRING)
 
         if (c.isDigit() || (c == '.' && next.isDigit())) return number()
         if (isIdentifierStart(c)) return identifier()
 
-        // Variadic `...` has to win over the concatenation `.` and the dot operator.
+        // 可变参数 `...` 必须优先于连接符 `.` 和点运算符。
         if (c == '.' && next == '.' && charAt(tokenStart + 2) == '.') return threeChars(types.OPERATOR)
 
         when (c) {
@@ -131,19 +131,19 @@ class PhpLexer : LexerBase() {
         return TokenType.WHITE_SPACE
     }
 
-    /** `<?php`, `<?=` and the discouraged short tag `<?`. */
+    /** `<?php`、`<?=` 以及不推荐的短标签 `<?`。 */
     private fun openTag(): IElementType {
         if (charAt(tokenStart + 2) == '=') {
             tokenEnd = tokenStart + 3
             return types.OPEN_TAG_ECHO
         }
-        // `<?php` is case insensitive and must not be the prefix of a longer identifier,
-        // so that `<?phpecho` does not silently become an open tag.
+        // `<?php` 大小写不敏感，且不能是更长标识符的前缀，
+        // 这样 `<?phpecho` 就不会悄悄变成开始标签。
         if (matchesPhpAt(tokenStart + 2) && !isIdentifierPart(charAt(tokenStart + 5))) {
             tokenEnd = tokenStart + 5
             return types.OPEN_TAG
         }
-        // Short tag, and also the XML declaration `<?xml ... ?>` that appears in .phtml files.
+        // 短标签，以及出现在 .phtml 文件中的 XML 声明 `<?xml ... ?>`。
         tokenEnd = tokenStart + 2
         return types.OPEN_TAG
     }
@@ -154,7 +154,7 @@ class PhpLexer : LexerBase() {
             charAt(offset + 1).lowercaseChar() == 'h' &&
             charAt(offset + 2).lowercaseChar() == 'p'
 
-    /** `#[...]` opens a PHP 8 attribute, not a comment, so it is left to the normal operators. */
+    /** `#[...]` 开启的是 PHP 8 属性而非注释，因此留给普通运算符处理。 */
     private fun hashToken(): IElementType {
         if (charAt(tokenStart + 1) == '[') return single(types.OPERATOR)
         return lineComment(prefixLength = 1)
@@ -181,9 +181,9 @@ class PhpLexer : LexerBase() {
     }
 
     /**
-     * A quoted literal. PHP strings may span lines, but an unterminated one is stopped at the
-     * end of the line anyway: a stray quote then costs one line of colouring instead of
-     * swallowing the rest of the file.
+     * 带引号的字面量。PHP 字符串可以跨行，但未闭合的字符串仍会在
+     * 行尾停止：一个落单的引号只会影响一行的着色，而不会
+     * 吞掉文件的其余部分。
      */
     private fun quoted(quote: Char, type: IElementType): IElementType {
         var i = tokenStart + 1
@@ -243,7 +243,7 @@ class PhpLexer : LexerBase() {
 
     private fun isIdentifierPart(c: Char): Boolean = c == '_' || c.isLetterOrDigit()
 
-    /** Longest match against the PHP operator list; returns the matched length, or 0. */
+    /** 对 PHP 运算符列表做最长匹配；返回匹配长度，没有匹配时返回 0。 */
     private fun matchOperator(): Int {
         for (op in OPERATORS) {
             if (op.length > bufferEnd - tokenStart) continue
@@ -266,7 +266,7 @@ class PhpLexer : LexerBase() {
         const val DOUBLE_QUOTE = '"'
         const val BACKTICK = '`'
 
-        /** Ordered longest first so that `?->` wins over `->` and `?`, and `**=` over `**`. */
+        /** 按最长优先排序，使 `?->` 优先于 `->` 和 `?`，`**=` 优先于 `**`。 */
         val OPERATORS = arrayOf(
             "?->", "<=>", "===", "!==", "**=", "<<=", ">>=", "??=", "...",
             "->", "=>", "::", "??", "**", "++", "--", "==", "!=", "<>", "<=", ">=", "&&",

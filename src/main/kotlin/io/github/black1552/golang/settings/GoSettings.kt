@@ -8,62 +8,60 @@ import com.intellij.openapi.components.Storage
 import com.intellij.util.xmlb.XmlSerializerUtil
 
 /**
- * Application level settings. Everything has a working default, so a fresh
- * install needs no configuration as long as `gopls` is on the PATH or in GOPATH/bin.
+ * 应用级设置。所有项都有可用的默认值，因此只要 `gopls` 在 PATH 或 GOPATH/bin 中，
+ * 全新安装无需任何配置。
  */
 @Service(Service.Level.APP)
 @State(name = "GoLanguageHelper", storages = [Storage("go-language-helper.xml")])
 class GoSettings : PersistentStateComponent<GoSettings> {
 
-    /** Master switch for the gopls language server. */
+    /** gopls 语言服务器的总开关。 */
     var enabled: Boolean = true
 
-    /** Absolute path to gopls. Empty means "discover automatically". */
+    /** gopls 的绝对路径。留空表示“自动发现”。 */
     var goplsPath: String = ""
 
-    /** Absolute path to the go binary. Empty means "discover automatically". */
+    /** go 可执行文件的绝对路径。留空表示“自动发现”。 */
     var goPath: String = ""
 
-    /** Extra command line arguments passed to gopls, space separated. */
+    /** 传给 gopls 的额外命令行参数，以空格分隔。 */
     var goplsArguments: String = ""
 
-    // ---- gopls options (sent via workspace/configuration) ----
+    // ---- gopls 选项（通过 workspace/configuration 发送） ----
     var staticcheck: Boolean = false
     var gofumpt: Boolean = false
     var usePlaceholders: Boolean = true
     var completeUnimported: Boolean = true
     var semanticTokens: Boolean = true
     /**
-     * On by default: the inferred type of a `:=` binding, the field a composite literal entry
-     * fills in, the name a positional argument binds to. Without a compiler front end of its
-     * own, this plugin has no other way to put that information on screen.
+     * 默认开启：`:=` 绑定的推断类型、复合字面量条目填充的字段、位置参数绑定到的名称。
+     * 由于本插件没有自己的编译器前端，这是把这些信息显示在屏幕上的唯一方式。
      */
     var inlayHints: Boolean = true
 
     /**
-     * Route gopls' error responses to the LSP console rather than a balloon each.
+     * 将 gopls 的错误响应路由到 LSP 控制台，而不是每个错误都弹出一个气泡通知。
      *
-     * Navigating into `builtin.go` - a pseudo package gopls has no metadata for - otherwise
-     * produces a balloon per feature request for as long as the file stays open.
+     * 否则，只要 `builtin.go` 保持打开（这是一个 gopls 没有元数据的伪包），
+     * 导航进入其中后，每个功能请求都会产生一个气泡通知。
      */
     var reportGoplsErrorsInLog: Boolean = true
 
-    /** Set once [reportGoplsErrorsInLog] has been pushed into LSP4IJ, so it is applied once. */
+    /** 在 [reportGoplsErrorsInLog] 被推送到 LSP4IJ 后设置，确保只应用一次。 */
     var goplsErrorReportingApplied: Boolean = false
 
-    /** Raw JSON merged into (and overriding) the generated gopls settings object. */
+    /** 合并到生成的 gopls 设置对象中（并覆盖其中对应值）的原始 JSON。 */
     var customSettingsJson: String = ""
 
-    /** Set once the user asked not to be reminded that gopls is missing. */
+    /** 在用户要求不再提醒 gopls 缺失后设置。 */
     var suppressMissingGoplsWarning: Boolean = false
 
     /**
-     * Turn off LSP4IJ's "*.go files are supported by language servers" banner on first run.
+     * 首次运行时关闭 LSP4IJ 的“*.go 文件有语言服务器支持”横幅。
      *
-     * That banner offers to build a gopls server from LSP4IJ's template, which duplicates the
-     * one this plugin already runs and fails on any machine where gopls is not on the PATH.
-     * LSP4IJ cannot tell the suggestion is redundant: it only recognises servers created from
-     * its own templates, never ones contributed by a plugin.
+     * 该横幅会提议根据 LSP4IJ 的模板构建一个 gopls 服务器，这与本插件已经在运行的
+     * 服务器重复，并且在 gopls 不在 PATH 上的机器上会失败。LSP4IJ 无法判断这一
+     * 建议是多余的：它只识别由自己模板创建的服务器，从不识别插件贡献的服务器。
      */
     var suppressLspServerSuggestions: Boolean = true
 

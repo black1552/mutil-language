@@ -8,12 +8,12 @@ import com.intellij.psi.codeStyle.LanguageCodeStyleSettingsProvider
 import io.github.black1552.golang.lang.GoLanguage
 
 /**
- * Contributes **Settings | Editor | Code Style | Go**.
+ * 提供 **Settings | Editor | Code Style | Go** 设置页。
  *
- * Go's canonical formatting is gofmt, which is opinionated about tabs and spacing; the
- * indentation options here are what the plugin's formatter (and the editor) use when gofmt is
- * not available or when the user explicitly chooses spaces. The rest of the page exposes the
- * standard spacing / wrapping / blank-line options from the platform's common code style model.
+ * Go 的规范格式是 gofmt，它对制表符和空格有固定偏好；当 gofmt 不可用或用户
+ * 明确选择空格时，这里的缩进选项就是插件格式化器（以及编辑器）所采用的设置。
+ * 该页面的其余部分则提供平台通用代码样式模型中的标准空格 / 换行 /
+ * 空行选项。
  */
 class GoLanguageCodeStyleSettingsProvider : LanguageCodeStyleSettingsProvider() {
 
@@ -27,7 +27,7 @@ class GoLanguageCodeStyleSettingsProvider : LanguageCodeStyleSettingsProvider() 
         commonSettings: CommonCodeStyleSettings,
         indentOptions: CommonCodeStyleSettings.IndentOptions,
     ) {
-        // Go is written with tabs; gofmt re-emits tabs. Continuation lines align at 8.
+        // Go 使用制表符书写；gofmt 也会重新输出制表符。续行按 8 列对齐。
         indentOptions.INDENT_SIZE = 4
         indentOptions.TAB_SIZE = 4
         indentOptions.CONTINUATION_INDENT_SIZE = 8
@@ -42,7 +42,7 @@ class GoLanguageCodeStyleSettingsProvider : LanguageCodeStyleSettingsProvider() 
         settingsType: SettingsType,
     ) {
         when (settingsType) {
-            // The indentation fields come from the IndentOptionsEditor.
+            // 缩进字段来自 IndentOptionsEditor。
             SettingsType.INDENT_SETTINGS -> Unit
             else -> customizable.showAllStandardOptions()
         }

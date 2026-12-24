@@ -13,18 +13,18 @@ import com.redhat.devtools.lsp4ij.server.StreamConnectionProvider
 import java.nio.charset.StandardCharsets
 
 /**
- * The server id under which LSP4IJ knows the PHP language server.
+ * LSP4IJ 用来识别 PHP 语言服务器的服务器 id。
  *
- * Must match `<server id="php-language-server">` and the `serverId` of the PHP
- * `languageMapping` in plugin.xml.
+ * 必须与 `<server id="php-language-server">` 以及 plugin.xml 中 PHP
+ * `languageMapping` 的 `serverId` 一致。
  */
 const val PHP_SERVER_ID: String = "php-language-server"
 
 /**
- * Registered in plugin.xml as the factory of the `php-language-server` server:
+ * 在 plugin.xml 中注册为 `php-language-server` 服务器的工厂：
  * `<server id="php-language-server" name="PHP Language Server"
  *  factoryClass="io.github.black1552.php.PhpLanguageServerFactory"/>`
- * and mapped to the PHP language with `languageId="php"`.
+ * 并通过 `languageId="php"` 映射到 PHP 语言。
  */
 class PhpLanguageServerFactory : LanguageServerFactory {
 
@@ -36,18 +36,18 @@ class PhpLanguageServerFactory : LanguageServerFactory {
 }
 
 /**
- * Starts the PHP language server on stdio.
+ * 通过 stdio 启动 PHP 语言服务器。
  *
- * The supported servers, in order of preference:
+ * 支持的服务器按优先级排列：
  *
- *  1. **Intelephense** - `node .../intelephense/lib/intelephense.js --stdio`. Works on Windows
- *     as well, and is the recommended server: `npm install -g intelephense`.
- *  2. **phpactor** - `phpactor language-server`. Supported on macOS/Linux; the released phar
- *     requires PHP's `ext-posix`, which the Windows PHP builds do not ship.
+ *  1. **Intelephense** - `node .../intelephense/lib/intelephense.js --stdio`。同样可在 Windows
+ *     上运行，是推荐的服务器：`npm install -g intelephense`。
+ *  2. **phpactor** - `phpactor language-server`。支持 macOS/Linux；已发布的 phar
+ *     需要 PHP 的 `ext-posix`，而 Windows 的 PHP 构建不包含它。
  *
- * The executable is resolved at start time, so installing a server while the IDE runs is enough;
- * LSP4IJ restarts the server on the next request. A missing server produces a clear
- * [CannotStartProcessException] with install instructions instead of a silent failure.
+ * 可执行文件在启动时才解析，因此 IDE 运行期间安装服务器就足够了；
+ * LSP4IJ 会在下一次请求时重启服务器。找不到服务器时会给出清晰的
+ * [CannotStartProcessException] 并附带安装说明，而不是静默失败。
  */
 class PhpConnectionProvider(private val project: Project) : OSProcessStreamConnectionProvider() {
 
@@ -94,8 +94,8 @@ class PhpConnectionProvider(private val project: Project) : OSProcessStreamConne
 }
 
 /**
- * Answers `workspace/configuration` and re-sends the settings when the server starts, the same
- * way the Go half of the plugin answers gopls.
+ * 响应 `workspace/configuration`，并在服务器启动时重新发送设置，
+ * 与插件中 Go 部分的 gopls 处理方式相同。
  */
 class PhpLanguageClient(project: Project) : LanguageClientImpl(project) {
 
@@ -109,13 +109,13 @@ class PhpLanguageClient(project: Project) : LanguageClientImpl(project) {
 }
 
 /**
- * Mirrors `GoplsConfiguration`: LSP4IJ hands the client's settings to the server for
- * `workspace/configuration` and `workspace/didChangeConfiguration`.
+ * 与 `GoplsConfiguration` 对应：LSP4IJ 会把客户端的设置通过
+ * `workspace/configuration` 和 `workspace/didChangeConfiguration` 交给服务器。
  *
- * Both Intelephense and phpactor are configured through their own files/settings (Intelephense's
- * `intelephense.*` options, `.phpactor.json`, `composer.json`). The JSON configured in LSP4IJ's
- * own PHP server settings is therefore passed through unchanged; an empty object is returned
- * when nothing is configured, because a configuration reply has to be JSON rather than null.
+ * Intelephense 和 phpactor 都通过各自的文件/设置进行配置（Intelephense 的
+ * `intelephense.*` 选项、`.phpactor.json`、`composer.json`）。因此 LSP4IJ 自身
+ * PHP 服务器设置中配置的 JSON 会原样传递；没有任何配置时返回空对象，
+ * 因为配置响应必须是 JSON 而不能是 null。
  */
 object PhpConfiguration {
 

@@ -1,6 +1,6 @@
 package io.github.black1552.php
 
-import com.intellij.execution.configurations.PathEnvironmentVariableUtil
+import io.github.black1552.compat.PathScanner
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.util.SystemInfo
 import java.io.File
@@ -9,12 +9,12 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * Locates the PHP toolchain: `php`, a Node.js runtime and one of the supported language servers
- * (Intelephense is preferred; phpactor is supported on macOS/Linux where PHP has ext-posix).
+ * 定位 PHP 工具链：`php`、Node.js 运行时以及支持的某种语言服务器
+ * （优先 Intelephense；在 PHP 具备 ext-posix 的 macOS/Linux 上支持 phpactor）。
  *
- * Nothing is configured by default: the PATH is searched first, then the common installation
- * directories, because an IDE started from a desktop shortcut often does not see the shell's
- * PATH. `INTELEPHENSE_SCRIPT` and `NODE_HOME` can override the discovery explicitly.
+ * 默认不做任何配置：先搜索 PATH，再搜索常见的安装目录，因为从桌面快捷方式
+ * 启动的 IDE 往往看不到 shell 的 PATH。`INTELEPHENSE_SCRIPT` 和 `NODE_HOME`
+ * 可以显式覆盖这一发现过程。
  */
 object PhpToolchain {
 
@@ -29,15 +29,15 @@ object PhpToolchain {
 
     fun findPhp(): Path? = findOnPathOrCommonDirs(PHP)
 
-    /** Intelephense runs on Node.js, so its launcher needs a node executable and its JS entry. */
+    /** Intelephense 运行在 Node.js 上，因此其启动器需要 node 可执行文件和 JS 入口文件。 */
     fun findNode(): Path? = findOnPathOrCommonDirs(NODE, nodeDirectories())
 
     fun findPhpactor(): Path? = findOnPathOrCommonDirs(PHPACTOR, composerBinDirectories())
 
     /**
-     * The Intelephense entry script (`intelephense.js`). Discovering the script (instead of the
-     * npm `.cmd` shim) keeps the command line process-executable on Windows without a `cmd /c`
-     * wrapper, and works the same way on macOS/Linux.
+     * Intelephense 入口脚本（`intelephense.js`）。直接发现脚本（而不是 npm 的
+     * `.cmd` shim）可以让命令行在 Windows 上无需 `cmd /c` 包装即可执行，
+     * 并且在 macOS/Linux 上行为一致。
      */
     fun findIntelephenseScript(): Path? {
         System.getenv("INTELEPHENSE_SCRIPT")?.takeIf { it.isNotBlank() }?.let { override ->
@@ -55,9 +55,9 @@ object PhpToolchain {
                 return candidate
             }
         }
-        // npm shims live next to node_modules; derive the script from the shim's directory.
-        PathEnvironmentVariableUtil.findExecutableInPathOnAnyOS(INTELEPHENSE)?.let { shim ->
-            val root = shim.toPath().parent?.resolve("node_modules")
+        // npm shim 位于 node_modules 旁边；根据 shim 所在目录推导脚本位置。
+        PathScanner.findFirst(INTELEPHENSE)?.let { shim ->
+            val root = shim.parent?.resolve("node_modules")
             val candidate = root?.resolve(INTELEPHENSE)?.resolve("lib")?.resolve("intelephense.js")
             if (candidate != null && Files.isRegularFile(candidate)) {
                 LOG.info("Found Intelephense next to its shim: $candidate")
@@ -68,8 +68,8 @@ object PhpToolchain {
     }
 
     /**
-     * Environment for the language server process: put the node and PHP directories first so a
-     * server started by a launcher without the shell PATH can still find its runtime.
+     * 语言服务器进程的环境：把 node 和 PHP 所在目录放到最前面，
+     * 这样由未继承 shell PATH 的启动器启动的服务器仍能找到其运行时。
      */
     fun environment(): Map<String, String> {
         val dirs = LinkedHashSet<String>()
@@ -83,7 +83,7 @@ object PhpToolchain {
     }
 
     private fun findOnPathOrCommonDirs(tool: String, extraDirs: List<Path> = emptyList()): Path? {
-        PathEnvironmentVariableUtil.findExecutableInPathOnAnyOS(tool)?.let { return it.toPath() }
+        PathScanner.findFirst(tool)?.let { return it }
         for (dir in extraDirs) {
             for (name in candidateExecutableNames(tool)) {
                 val candidate = dir.resolve(name)
@@ -107,7 +107,7 @@ object PhpToolchain {
         return dirs.filter { Files.isDirectory(it) }
     }
 
-    /** npm installs global packages under these roots on the supported platforms. */
+    /** npm 在受支持的平台上将全局包安装在这些根目录下。 */
     private fun npmGlobalNodeModulesRoots(): List<Path> {
         val roots = LinkedHashSet<Path>()
         System.getenv("APPDATA")?.takeIf { it.isNotBlank() }
@@ -116,14 +116,14 @@ object PhpToolchain {
             ?.let { roots.add(Paths.get(it, "nodejs", "node_modules")) }
         System.getProperty("user.home")?.let { home ->
             roots.add(Paths.get(home, ".npm-global", "lib", "node_modules"))
-            roots.add(Paths.get(home, ".nvm", "versions", "node")) // best effort; version dirs need another level
+            roots.add(Paths.get(home, ".nvm", "versions", "node")) // 尽力而为；版本目录还需要再深一层
         }
         roots.add(Paths.get("/usr/local/lib/node_modules"))
         roots.add(Paths.get("/usr/lib/node_modules"))
         return roots.toList()
     }
 
-    /** Composer installs `phpactor` into its global vendor bin directory, often off-PATH. */
+    /** Composer 会把 `phpactor` 安装到其全局 vendor bin 目录，通常不在 PATH 中。 */
     private fun composerBinDirectories(): List<Path> {
         val dirs = LinkedHashSet<Path>()
         System.getenv("COMPOSER_HOME")?.takeIf { it.isNotBlank() }

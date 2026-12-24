@@ -8,11 +8,11 @@ import com.intellij.openapi.options.colors.ColorSettingsPage
 import javax.swing.Icon
 
 /**
- * The PHP page under Settings | Editor | Color Scheme | PHP.
+ * Settings | Editor | Color Scheme | PHP 中的 PHP 页面。
  *
- * Optional for the plugin, but without it the PHP colour keys are only visible to users who
- * edit the scheme XML by hand. plugin.xml needs one line for it:
- * `<colorSettingsPage implementation="io.github.black1552.php.PhpColorSettingsPage"/>`.
+ * 对插件而言这是可选的，但如果没有它，PHP 的颜色键只有手动编辑配色方案
+ * XML 的用户才能看到。plugin.xml 需要为它加一行：
+ * `<colorSettingsPage implementation="io.github.black1552.php.PhpColorSettingsPage"/>`。
  */
 class PhpColorSettingsPage : ColorSettingsPage {
 

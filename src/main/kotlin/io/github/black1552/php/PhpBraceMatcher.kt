@@ -6,12 +6,12 @@ import com.intellij.psi.PsiFile
 import com.intellij.psi.tree.IElementType
 
 /**
- * Brace matching for PHP: `()`, `{}` and `[]`.
+ * PHP 的括号匹配：`()`、`{}` 和 `[]`。
  *
- * The token types come from [PhpTokenTypes], the same instances the parser definition uses,
- * which is what lets the platform pair a brace while typing and highlight the matching one.
- * Curly braces are structural (they open classes, functions, blocks and match the
- * alternative syntax), parentheses and brackets are not.
+ * token 类型来自 [PhpTokenTypes]，与解析器定义使用的是同一批实例，
+ * 正因如此，平台才能在键入时配对括号并高亮匹配的括号。
+ * 花括号具有结构意义（用于开始类、函数、代码块，并匹配替代语法），
+ * 圆括号和方括号则没有。
  */
 class PhpBraceMatcher : PairedBraceMatcher {
 

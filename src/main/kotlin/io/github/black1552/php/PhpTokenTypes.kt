@@ -5,45 +5,44 @@ import com.intellij.psi.tree.IFileElementType
 import com.intellij.psi.tree.TokenSet
 
 /**
- * The token types of the PHP language, plus the token sets the platform asks for.
+ * PHP 语言的 token 类型，以及平台需要的 token 集合。
  *
- * There is exactly one PHP language, so unlike the Go implementation (which has one
- * token-type instance per dialect) this is a singleton. The lexer,
- * [PhpParserDefinition] and [PhpSyntaxHighlighter] all share these instances, which is what
- * makes the highlighting and the PSI agree on token identity.
+ * 这里只有一种 PHP 语言，因此与 Go 实现（每种方言有一个 token 类型实例）不同，
+ * 这里是单例。词法分析器、[PhpParserDefinition] 和 [PhpSyntaxHighlighter] 共享
+ * 这些实例，从而保证高亮与 PSI 对 token 的身份认定一致。
  */
 object PhpTokenTypes {
 
-    /** Root element of the flat PSI tree. */
+    /** 扁平 PSI 树的根元素。 */
     val FILE: IFileElementType = IFileElementType(PhpLanguage)
 
     private fun t(debugName: String): IElementType = IElementType(debugName, PhpLanguage)
 
-    // PHP delimiters: `<?php`, `<?=`, short `<?` and `?>`.
+    // PHP 定界符：`<?php`、`<?=`、短标签 `<?` 和 `?>`。
     val OPEN_TAG: IElementType = t("OPEN_TAG")
     val OPEN_TAG_ECHO: IElementType = t("OPEN_TAG_ECHO")
     val CLOSE_TAG: IElementType = t("CLOSE_TAG")
 
-    // Comments: `//`, `#` and `/* ... */`.
+    // 注释：`//`、`#` 和 `/* ... */`。
     val LINE_COMMENT: IElementType = t("LINE_COMMENT")
     val BLOCK_COMMENT: IElementType = t("BLOCK_COMMENT")
 
-    // Literals.
+    // 字面量。
     val SINGLE_QUOTED_STRING: IElementType = t("SINGLE_QUOTED_STRING")
     val DOUBLE_QUOTED_STRING: IElementType = t("DOUBLE_QUOTED_STRING")
     val NUMBER: IElementType = t("NUMBER")
 
-    // Names.
+    // 名称。
     val KEYWORD: IElementType = t("KEYWORD")
     val CONSTANT: IElementType = t("CONSTANT")
     val IDENTIFIER: IElementType = t("IDENTIFIER")
 
-    /** A `$name` variable; the dollar sign is part of the token. */
+    /** `$name` 变量；美元符号属于该 token 的一部分。 */
     val VARIABLE: IElementType = t("VARIABLE")
 
-    // Operators and punctuation.
+    // 运算符与标点。
     val OPERATOR: IElementType = t("OPERATOR")
-    /** Composite node that wraps a balanced bracket pair for PSI-aware integrations. */
+    /** 包裹一对平衡括号的复合节点，供能够感知 PSI 的集成使用。 */
     val PAIR: IElementType = t("BRACKET_PAIR")
 
     val LPAREN: IElementType = t("LPAREN")
@@ -66,11 +65,11 @@ object PhpTokenTypes {
 }
 
 /**
- * The words the lexer classifies instead of leaving them as [PhpTokenTypes.IDENTIFIER].
+ * 词法分析器会归类的单词，而不是把它们留作 [PhpTokenTypes.IDENTIFIER]。
  *
- * PHP keywords are case insensitive, so the sets are stored lower case and the lexer
- * lower cases the candidate before looking it up. `true`, `false`, `null` and the magic
- * constants are literals rather than keywords, hence their separate set.
+ * PHP 关键字大小写不敏感，因此集合以小写保存，词法分析器在查找前
+ * 会先把候选词转为小写。`true`、`false`、`null` 和魔术常量是
+ * 字面量而非关键字，所以单独放在一个集合中。
  */
 object PhpKeywords {
 
@@ -88,7 +87,7 @@ object PhpKeywords {
 
     val CONSTANTS: Set<String> = setOf(
         "true", "false", "null",
-        // Magic constants, valid in any letter case.
+        // 魔术常量，任何大小写形式均有效。
         "__class__", "__dir__", "__file__", "__function__", "__line__", "__method__",
         "__namespace__", "__trait__",
     )

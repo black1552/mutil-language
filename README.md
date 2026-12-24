@@ -1,43 +1,79 @@
 # Multi Language
 
-**Multi Language** (`io.github.black1552.multilanguage`) is an IntelliJ Platform plugin that adds **Go**
-and **PHP** support to IntelliJ-based IDEs that do not already provide it — for example
-IntelliJ IDEA Community, PyCharm, WebStorm, RubyMine, CLion, Rider, DataGrip and
-Android Studio.
+English | [简体中文](README.zh-CN.md)
 
+**Multi Language** (`io.github.black1552.multilanguage`) is an IntelliJ Platform plugin that
+adds lightweight language support to IntelliJ-based IDEs that do not already provide it:
+
+- **Go**, **PHP**, **Python** and **Lua** — file types, syntax highlighting, editor behaviour,
+  colour settings pages and language servers;
+- **JavaScript**, **TypeScript** (including JSX/TSX) — language services attached to the
+  IDE's JavaScript plugin languages. **Vue** — a built-in Vue single-file component language
+  (file type, highlighting and language service), with no separate Vue plugin needed.
+
+One plugin, one installation, no manual language-server configuration in the normal case.
 The full description, requirements and limitations live in [docs/DETAIL.md](docs/DETAIL.md).
 
 ## Features at a glance
 
-- Go and PHP syntax highlighting, editor behaviour, colour settings pages and custom file
-  icons that stay legible at 16 × 16
-- Code intelligence from the language servers — **Go via [gopls](https://pkg.go.dev/golang.org/x/tools/gopls)**
-  and **PHP via [Intelephense](https://intelephense.com/)**: completion, diagnostics,
-  hover, go to definition, references, rename, formatting and import organisation, call
-  hierarchy and the structure view
-- Run and test configurations for Go (`go run`/`build`/`test`/`vet`), with gutter icons next
-  to `func main()`, tests, benchmarks, fuzz targets and examples
-- Debugging for Go through the LSP4IJ Debug Adapter Protocol and **Delve** (`dlv dap`)
-- **External Libraries** for the Go module cache, vendor builds and Composer `vendor/`:
-  one library per Go module, named exactly as in `go.mod` (`module/path@vX.Y.Z`)
-- **Function calls and definitions share the same colour** in Go and PHP (the semantic
-  highlighting maps calls to the declaration colour; other token colours are unchanged)
-- **Rainbow Brackets Lite integration**: when that plugin is installed, Go and PHP
-  brackets get the same rainbow colouring as in Java/Kotlin (the PSI produced for the
-  two languages is bracket-nested so Rainbow can compute nesting levels)
-- Automatic language detection and language-server discovery; no manual server setup in the
-  normal case
-- **Code Style pages for Go and PHP** (Settings | Editor | Code Style) wired to **Reformat
-  Code**: Go uses `gofmt` when tabs are selected, while PHP and space-based Go use a
-  brace-aware re-indenter driven by the configured indentation
+- **Go** — syntax highlighting, comments, braces, live templates, run/test configurations
+  (`go run`/`build`/`test`/`vet`) with gutter icons, `gofmt`/`goimports`, Go module cache in
+  External Libraries, and Delve debugging through the Debug Adapter Protocol.
+- **PHP** — syntax highlighting, comments, braces, and code intelligence through
+  [Intelephense](https://intelephense.com/) (phpactor is supported on macOS/Linux).
+- **Python** — syntax highlighting, comments, braces, colour settings page and code
+  intelligence through [basedpyright](https://github.com/DetachHead/basedpyright)
+  (`basedpyright-langserver`) or pyright (`pyright-langserver`). Registered as
+  **Python (Multi Language)** with its own language id so it coexists with the official
+  Python plugin in PyCharm instead of conflicting over the `Python` id.
+- **Lua** — syntax highlighting, comments, braces, colour settings page and code
+  intelligence through [LuaLS](https://github.com/LuaLS/lua-language-server)
+  (`lua-language-server`).
+- **JavaScript / TypeScript** — language services from
+  [typescript-language-server](https://github.com/typescript-language-server/typescript-language-server)
+  attached to the JavaScript plugin's `JavaScript`, `ECMAScript 6`, `TypeScript` and
+  `TypeScript JSX` languages, so plain `.js`, `.jsx`, `.ts` and `.tsx` files all get LSP
+  features (completion, diagnostics, hover, definition, references, rename, formatting…).
+- **Vue** — a built-in Vue single-file component language provided by this plugin:
+  `.vue` file type, syntax highlighting for template / `<script>` / `<style>`, comments,
+  braces, colour settings page and code intelligence from
+  [Vue language server](https://github.com/vuejs/language-tools) 2.2.10 (Volar). No
+  separate Vue plugin is required. If the official Vue plugin or the third-party **Vue
+  Lite** plugin is also enabled, disable it (or one of the Vue servers) to avoid duplicate
+  `.vue` handling.
+- **Clickable usage counts** above Go and PHP declarations (`在用 N`), implemented with the
+  platform's stable `InlayModel` API (no deprecated or experimental inlay API usage);
+  clicking shows the usages.
+- **Code intelligence** for all mapped languages through
+  [LSP4IJ](https://plugins.jetbrains.com/plugin/23257-lsp4ij): completion, diagnostics,
+  hover, go to definition, references, rename, formatting, signature help, folding,
+  structure view, call hierarchy and inlay hints as far as each server implements them.
+- **Go/PHP extras** — function calls share the declaration colour, Rainbow Brackets Lite
+  integration, Go/PHP code style pages wired to Reformat Code, Composer/Go module External
+  Libraries, and Go debugging.
+- File icons that stay legible at 16 × 16 for Go, `go.mod`, `go.work`, PHP, Python and Lua.
 
 ## Requirements
 
-- **Go**: a Go toolchain and `gopls` (the plugin can install `gopls` for you); Delve for debugging
-- **PHP**: a PHP runtime and Intelephense (`npm install -g intelephense`); phpactor is supported on macOS/Linux
+- **Go**: a Go toolchain and `gopls` (`go install golang.org/x/tools/gopls@latest`); Delve
+  for debugging.
+- **PHP**: a PHP runtime (8.1+) and `intelephense` (`npm install -g intelephense`);
+  phpactor is supported on macOS/Linux.
+- **Python**: Node.js and `basedpyright` (`npm install -g basedpyright`); `pyright`
+  (`npm install -g pyright`) is used as a fallback if basedpyright is absent.
+- **Lua**: `lua-language-server` from [LuaLS releases](https://github.com/LuaLS/lua-language-server/releases)
+  (installed at `%LOCALAPPDATA%\Programs\lua-language-server`, on `PATH`, or pointed to by
+  the `LUA_LANGUAGE_SERVER` environment variable).
+- **JavaScript / TypeScript**: `npm install -g typescript@6.0.3 typescript-language-server@6.1.0`
+  and an IDE with the JavaScript plugin available (bundled in IntelliJ IDEA / WebStorm).
+- **Vue**: Node.js and `npm install -g @vue/language-server@2.2.10 typescript@6.0.3`. The
+  plugin provides the Vue language and `.vue` file type itself; **no separate Vue plugin is
+  required**. If the official Vue plugin or Vue Lite is also installed, disable it (or one
+  of the Vue servers) to avoid duplicates.
 - **LSP4IJ** — installed automatically from the Marketplace; install it first when
-  installing from disk
-- **JDK 21** to build the plugin
+  installing from disk.
+- An IntelliJ-based IDE from build 251 (2025.1) onwards.
+- **JDK 21** to build the plugin.
 
 ## Build
 
@@ -58,6 +94,5 @@ The plugin zip is written to `build/distributions/multi-language-<version>.zip`.
 
 ## Licence
 
-Apache-2.0, based on the Apache-2.0
-the upstream Apache-2.0 licensed "Go Language Helper" project (attribution, not part of this package namespace); see the LICENSE file. See
-[LICENSE](LICENSE) and [docs/DETAIL.md](docs/DETAIL.md).
+Apache-2.0, based on the Apache-2.0 licensed "Go Language Helper" project (attribution,
+not part of this package namespace); see [LICENSE](LICENSE) and [docs/DETAIL.md](docs/DETAIL.md).

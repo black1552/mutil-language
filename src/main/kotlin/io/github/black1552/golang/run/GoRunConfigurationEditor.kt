@@ -19,7 +19,8 @@ class GoRunConfigurationEditor : SettingsEditor<GoRunConfiguration>() {
     private var workingDirectory: String = ""
     private var goFlags: String = ""
     private var programArguments: String = ""
-    private val envField = EnvironmentVariablesTextFieldWithBrowseButton()
+    // 无参构造函数已弃用；它唯一的行为就是传入一个 null 项目。
+    private val envField = EnvironmentVariablesTextFieldWithBrowseButton(null)
 
     private val form: DialogPanel = panel {
         row("Command:") {

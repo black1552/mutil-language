@@ -4,9 +4,11 @@
     <vendor email="2819698567@qq.com">Multi Language</vendor>
 
     <description><![CDATA[
-        <p><b>Multi Language</b> brings lightweight <b>Go</b> and <b>PHP</b> language support to
-        JetBrains IDEs that do not ship it (the free/unified IntelliJ IDEA, PyCharm, WebStorm,
-        PhpStorm Community-free setups, RubyMine, ...).</p>
+        <p><b>Multi Language</b> adds lightweight support for several programming languages
+        to JetBrains IDEs that do not ship them: the free / unified IntelliJ IDEA and other
+        Community editions. One plugin covers <b>Go</b>, <b>PHP</b>, <b>Python</b>, <b>Lua</b>,
+        and adds language services for <b>JavaScript</b> and <b>TypeScript</b>. <b>Vue</b> single-file
+        components are provided by the plugin itself, with no separate Vue plugin required.</p>
 
         <h3>Languages</h3>
         <ul>
@@ -16,48 +18,74 @@
             <li><b>PHP</b> - syntax highlighting, comments, braces, and code intelligence through
                 the <a href="https://intelephense.com/">Intelephense</a> language server (phpactor is
                 also supported on macOS/Linux).</li>
+            <li><b>Python</b> - syntax highlighting, comments, braces, colour settings page and
+                code intelligence through <a href="https://github.com/DetachHead/basedpyright">basedpyright</a>
+                (or pyright). Registered as "Python (Multi Language)" so it coexists with the
+                official Python plugin instead of fighting over the "Python" language id.</li>
+            <li><b>Lua</b> - syntax highlighting, comments, braces, colour settings page and code
+                intelligence through <a href="https://github.com/LuaLS/lua-language-server">LuaLS</a>
+                (<code>lua-language-server</code>).</li>
+            <li><b>JavaScript / TypeScript</b> - language services through
+                <a href="https://github.com/typescript-language-server/typescript-language-server">typescript-language-server</a>
+                attached to the IDE's existing JavaScript and TypeScript languages (bundled
+                JavaScript plugin or WebStorm). This includes JSX and TSX.</li>
+            <li><b>Vue</b> - built-in Vue single-file component support: <code>.vue</code> file type, syntax
+                highlighting for template/script/style, comments, braces and a colour settings page,
+                plus code intelligence through <a href="https://github.com/vuejs/language-tools">Vue
+                language server</a> (Volar) 2.2.10. No separate Vue plugin is required. If the
+                official Vue plugin or the third-party Vue Lite plugin is also enabled, disable it
+                (or one of the Vue servers) to avoid duplicate <code>.vue</code> handling.</li>
         </ul>
 
         <h3>Code intelligence</h3>
-        <p>Provided by the official language servers through LSP4IJ: completion, diagnostics,
-        hover, go to definition, find references, rename, formatting, imports, signature help,
-        folding, structure view, call hierarchy and inlay hints - as far as each server
-        implements them.</p>
-
-        <h3>Automatic language detection</h3>
-        <p>When a file is opened, the plugin detects whether it is Go (<code>.go</code>,
-        <code>go.mod</code>, <code>go.work</code>) or PHP (<code>.php</code>, <code>.phtml</code>)
-        and connects it to the matching language server automatically.</p>
+        <p>Provided by the language servers through LSP4IJ: completion, diagnostics, hover,
+        go to definition, find references, rename, formatting, signature help, folding,
+        structure view, call hierarchy and inlay hints - as far as each server implements
+        them. Go and PHP also get clickable usage counts above declarations.</p>
 
         <h3>Requirements</h3>
         <ul>
-            <li>Go: a local Go toolchain and <code>gopls</code> (<code>go install
+            <li>Go: a Go toolchain and <code>gopls</code> (<code>go install
                 golang.org/x/tools/gopls@latest</code>).</li>
-            <li>PHP: a local PHP toolchain (8.1+) and
-                <code>intelephense</code> (<code>npm install -g intelephense</code>).</li>
+            <li>PHP: a PHP toolchain (8.1+) and <code>intelephense</code>
+                (<code>npm install -g intelephense</code>).</li>
+            <li>Python: Node.js and <code>npm install -g basedpyright</code> (or
+                <code>npm install -g pyright</code>).</li>
+            <li>Lua: <code>lua-language-server</code> from
+                <a href="https://github.com/LuaLS/lua-language-server/releases">LuaLS releases</a>
+                (installed under <code>%LOCALAPPDATA%/Programs/lua-language-server</code>, on PATH,
+                or set <code>LUA_LANGUAGE_SERVER</code>).</li>
+            <li>JavaScript / TypeScript:
+                <code>npm install -g typescript@6.0.3 typescript-language-server@6.1.0</code>.
+                The IDE's JavaScript plugin must be available for the languages to exist.</li>
+            <li>Vue: Node.js and <code>npm install -g @vue/language-server@2.2.10 typescript@6.0.3</code>.
+                The plugin provides the Vue language and <code>.vue</code> file type itself; no
+                separate Vue plugin is required. If the official Vue plugin or Vue Lite is also
+                installed, disable it (or one of the Vue servers) to avoid duplicates.</li>
         </ul>
 
         <h3>Scope</h3>
-        <p>This is a language-server based helper, not a replacement for GoLand or PhpStorm.
+        <p>This is a language-server based helper, not a replacement for GoLand, PhpStorm,
+        PyCharm or WebStorm. The plugin owns syntax, file types, editor behaviour and the
+        wiring to the language servers; semantic features come from the language servers.
         Features that need a compiler front end inside the IDE (full PSI/type system, deep
         refactorings, code generation, framework-specific inspections, profiling, coverage UI)
-        are not included; where such depth is required, use GoLand or PhpStorm.</p>
+        are not included.</p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
     <depends>com.redhat.devtools.lsp4ij</depends>
-    <!-- Optional: third-party plugin, loaded only when installed. -->
+    <!-- 可选：第三方插件，仅在已安装时加载。 -->
     <depends optional="true" config-file="rainbow-brackets.xml">izhangzhihao.rainbow.brackets.lite</depends>
 
-    <!-- The official Go/PHP plugins register the same languages and file extensions. With both
-         loaded the platform picks a winner for *.go / *.php arbitrarily, so let the IDE refuse
-         the combination instead. This plugin exists for the IDEs those plugins cannot be
-         installed in. -->
+    <!-- 官方 Go/PHP 插件注册了相同的语言和文件扩展名。若两者同时加载，
+         平台会为 *.go / *.php 任意选择一方，因此不如让 IDE 直接拒绝
+         这种组合。本插件面向的是无法安装这些插件的 IDE。 -->
     <incompatible-with>org.jetbrains.plugins.go</incompatible-with>
     <incompatible-with>com.jetbrains.php</incompatible-with>
 
     <extensions defaultExtensionNs="com.intellij">
-        <!-- File types -->
+        <!-- 文件类型 -->
         <fileType
                 name="Go"
                 language="Go"
@@ -83,7 +111,7 @@
                 implementationClass="io.github.black1552.php.PhpFileType"
                 fieldName="INSTANCE"/>
 
-        <!-- Lexing / PSI -->
+        <!-- 词法分析 / PSI -->
         <lang.parserDefinition
                 language="Go"
                 implementationClass="io.github.black1552.golang.lang.GoParserDefinition"/>
@@ -97,7 +125,7 @@
                 language="PHP"
                 implementationClass="io.github.black1552.php.PhpParserDefinition"/>
 
-        <!-- Colouring -->
+        <!-- 着色 -->
         <lang.syntaxHighlighterFactory
                 language="Go"
                 implementationClass="io.github.black1552.golang.highlight.GoSyntaxHighlighterFactory"/>
@@ -118,7 +146,7 @@
         <colorSettingsPage
                 implementation="io.github.black1552.php.PhpColorSettingsPage"/>
 
-        <!-- Code style: Settings | Editor | Code Style | Go / PHP, wired to Reformat Code -->
+        <!-- 代码风格：Settings | Editor | Code Style | Go / PHP，并接入 Reformat Code -->
         <langCodeStyleSettingsProvider
                 implementation="io.github.black1552.golang.codestyle.GoLanguageCodeStyleSettingsProvider"/>
         <langCodeStyleSettingsProvider
@@ -130,13 +158,13 @@
                 id="multiLanguage.phpFormatting"
                 implementation="io.github.black1552.php.format.PhpFormattingService"/>
 
-        <!-- Live templates -->
+        <!-- 实时模板 -->
         <liveTemplateContext
                 contextId="GO"
                 implementation="io.github.black1552.golang.templates.GoTemplateContextType"/>
         <defaultLiveTemplates file="liveTemplates/Go.xml"/>
 
-        <!-- Editor behaviour -->
+        <!-- 编辑器行为 -->
         <lang.commenter language="Go" implementationClass="io.github.black1552.golang.editor.GoCommenter"/>
         <lang.commenter language="go.mod" implementationClass="io.github.black1552.golang.editor.GoModCommenter"/>
         <lang.commenter language="go.work" implementationClass="io.github.black1552.golang.editor.GoModCommenter"/>
@@ -153,7 +181,7 @@
                 order="first"
                 implementation="io.github.black1552.golang.editor.GoUsageTypeDescriptionProvider"/>
 
-        <!-- LSP features bound to a contributed language explicitly -->
+        <!-- 显式绑定到所贡献语言的 LSP 功能 -->
         <lang.foldingBuilder
                 language="Go"
                 implementationClass="com.redhat.devtools.lsp4ij.features.foldingRange.LSPFoldingRangeBuilder"
@@ -201,31 +229,22 @@
                 language="Go"
                 implementationClass="com.redhat.devtools.lsp4ij.features.codeBlockProvider.LSPCodeBlockProvider"
                 order="first"/>
-        <!-- Inline usage counts next to Go/PHP declarations (functions, types, vars, consts) -->
-        <codeInsight.inlayProvider
-                language="Go"
-                implementationClass="io.github.black1552.usage.UsageCountInlayProvider"
-                enabledByDefault="true"/>
-        <codeInsight.inlayProvider
-                language="PHP"
-                implementationClass="io.github.black1552.usage.UsageCountInlayProvider"
-                enabledByDefault="true"/>
         <codeBlockProvider
                 language="PHP"
                 implementationClass="com.redhat.devtools.lsp4ij.features.codeBlockProvider.LSPCodeBlockProvider"
                 order="first"/>
 
-        <!-- Running Go -->
+        <!-- 运行 Go -->
         <configurationType implementation="io.github.black1552.golang.run.GoRunConfigurationType"/>
         <runConfigurationProducer implementation="io.github.black1552.golang.run.GoRunConfigurationProducer"/>
         <runLineMarkerContributor
                 language="Go"
                 implementationClass="io.github.black1552.golang.run.GoRunLineMarkerContributor"/>
 
-        <!-- Language detection after startup: go vs php -->
+        <!-- 启动后的语言检测：go 与 php -->
         <postStartupActivity implementation="io.github.black1552.detect.LanguageDetectActivity"/>
 
-        <!-- Plumbing -->
+        <!-- 基础设施 -->
         <notificationGroup id="Multi Language" displayType="BALLOON"/>
         <applicationConfigurable
                 parentId="language"
@@ -235,6 +254,135 @@
         <postStartupActivity implementation="io.github.black1552.golang.lsp.GoStartupActivity"/>
         <editorNotificationProvider
                 implementation="io.github.black1552.golang.lsp.GoSetupNotificationProvider"/>
+<!-- 文件类型 -->
+    <fileType
+            name="Python (Multi Language)"
+            language="MultiPython"
+            extensions="py;pyi;pyw"
+            implementationClass="io.github.black1552.python.PythonFileType"
+            fieldName="INSTANCE"/>
+    <fileType
+            name="Lua"
+            language="Lua"
+            extensions="lua"
+            implementationClass="io.github.black1552.lua.LuaFileType"
+            fieldName="INSTANCE"/>
+
+    <!-- 词法分析 / PSI（扁平树，括号对由 BracketNestingParser 嵌套） -->
+    <lang.parserDefinition
+            language="MultiPython"
+            implementationClass="io.github.black1552.python.PythonParserDefinition"/>
+    <lang.parserDefinition
+            language="Lua"
+            implementationClass="io.github.black1552.lua.LuaParserDefinition"/>
+
+    <!-- 着色 -->
+    <lang.syntaxHighlighterFactory
+            language="MultiPython"
+            implementationClass="io.github.black1552.python.PythonSyntaxHighlighterFactory"/>
+    <lang.syntaxHighlighterFactory
+            language="Lua"
+            implementationClass="io.github.black1552.lua.LuaSyntaxHighlighterFactory"/>
+    <colorSettingsPage
+            implementation="io.github.black1552.python.PythonColorSettingsPage"/>
+    <colorSettingsPage
+            implementation="io.github.black1552.lua.LuaColorSettingsPage"/>
+
+    <!-- 编辑器行为 -->
+    <lang.commenter
+            language="MultiPython"
+            implementationClass="io.github.black1552.python.PythonCommenter"/>
+    <lang.commenter
+            language="Lua"
+            implementationClass="io.github.black1552.lua.LuaCommenter"/>
+    <lang.braceMatcher
+            language="MultiPython"
+            implementationClass="io.github.black1552.python.PythonBraceMatcher"/>
+    <lang.braceMatcher
+            language="Lua"
+            implementationClass="io.github.black1552.lua.LuaBraceMatcher"/>
+
+    <!-- 显式绑定到所贡献语言的 LSP 功能 -->
+    <lang.foldingBuilder
+            language="MultiPython"
+            implementationClass="com.redhat.devtools.lsp4ij.features.foldingRange.LSPFoldingRangeBuilder"
+            order="first"/>
+    <lang.foldingBuilder
+            language="Lua"
+            implementationClass="com.redhat.devtools.lsp4ij.features.foldingRange.LSPFoldingRangeBuilder"
+            order="first"/>
+    <codeInsight.parameterInfo
+            language="MultiPython"
+            implementationClass="com.redhat.devtools.lsp4ij.features.signatureHelp.LSPParameterInfoHandler"/>
+    <codeInsight.parameterInfo
+            language="Lua"
+            implementationClass="com.redhat.devtools.lsp4ij.features.signatureHelp.LSPParameterInfoHandler"/>
+    <lang.psiStructureViewFactory
+            language="MultiPython"
+            implementationClass="com.redhat.devtools.lsp4ij.features.documentSymbol.LSPDocumentSymbolStructureViewFactory"/>
+    <lang.psiStructureViewFactory
+            language="Lua"
+            implementationClass="com.redhat.devtools.lsp4ij.features.documentSymbol.LSPDocumentSymbolStructureViewFactory"/>
+    <callHierarchyProvider
+            language="MultiPython"
+            implementationClass="com.redhat.devtools.lsp4ij.features.callHierarchy.LSPCallHierarchyProvider"/>
+    <callHierarchyProvider
+            language="Lua"
+            implementationClass="com.redhat.devtools.lsp4ij.features.callHierarchy.LSPCallHierarchyProvider"/>
+    <codeBlockProvider
+            language="MultiPython"
+            implementationClass="com.redhat.devtools.lsp4ij.features.codeBlockProvider.LSPCodeBlockProvider"
+            order="first"/>
+    <codeBlockProvider
+            language="Lua"
+            implementationClass="com.redhat.devtools.lsp4ij.features.codeBlockProvider.LSPCodeBlockProvider"
+            order="first"/>
+<!-- 可选的安装提示横幅：当 .js/.ts/.jsx/.tsx/.vue 文件缺少对应的服务器（或 Node.js
+         或 Vue tsdk）时显示，带有 "Install..." 和 "Dismiss" 链接。它使用 plugin.xml
+         中已声明的 "Multi Language" 通知组。 -->
+    <!-- Vue：插件自带的 Vue 单文件组件语言（模板 + <script> + <style>），无需官方 Vue 插件或 Vue Lite -->
+    <fileType
+            name="Vue (Multi Language)"
+            language="MultiVue"
+            extensions="vue"
+            implementationClass="io.github.black1552.vue.VueFileType"
+            fieldName="INSTANCE"/>
+    <lang.parserDefinition
+            language="MultiVue"
+            implementationClass="io.github.black1552.vue.VueParserDefinition"/>
+    <lang.syntaxHighlighterFactory
+            language="MultiVue"
+            implementationClass="io.github.black1552.vue.VueSyntaxHighlighterFactory"/>
+    <colorSettingsPage
+            implementation="io.github.black1552.vue.VueColorSettingsPage"/>
+    <lang.commenter
+            language="MultiVue"
+            implementationClass="io.github.black1552.vue.VueCommenter"/>
+    <lang.braceMatcher
+            language="MultiVue"
+            implementationClass="io.github.black1552.vue.VueBraceMatcher"/>
+    <lang.foldingBuilder
+            language="MultiVue"
+            implementationClass="com.redhat.devtools.lsp4ij.features.foldingRange.LSPFoldingRangeBuilder"
+            order="first"/>
+    <codeInsight.parameterInfo
+            language="MultiVue"
+            implementationClass="com.redhat.devtools.lsp4ij.features.signatureHelp.LSPParameterInfoHandler"/>
+    <lang.psiStructureViewFactory
+            language="MultiVue"
+            implementationClass="com.redhat.devtools.lsp4ij.features.documentSymbol.LSPDocumentSymbolStructureViewFactory"/>
+    <callHierarchyProvider
+            language="MultiVue"
+            implementationClass="com.redhat.devtools.lsp4ij.features.callHierarchy.LSPCallHierarchyProvider"/>
+    <codeBlockProvider
+            language="MultiVue"
+            implementationClass="com.redhat.devtools.lsp4ij.features.codeBlockProvider.LSPCodeBlockProvider"
+            order="first"/>
+    <editorNotificationProvider
+            implementation="io.github.black1552.web.WebSetupNotificationProvider"/>
+    <!-- Go/PHP 声明上方可点击的用法计数；使用稳定的 InlayModel API（不依赖实验性的 inlay hints API） -->
+    <editorFactoryListener implementation="io.github.black1552.usage.UsageInlayEditorListener"/>
+
     </extensions>
 
     <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
@@ -264,13 +412,114 @@
         <languageMapping language="go.work" serverId="gopls" languageId="go.work"/>
         <languageMapping language="PHP" serverId="php-language-server" languageId="php"/>
 
-        <!-- Function/method calls use the declaration colour (Go and PHP) -->
+        <!-- 函数/方法调用使用声明颜色（Go 和 PHP） -->
         <semanticTokensColorsProvider
                 serverId="gopls"
                 class="io.github.black1552.lang.integration.FunctionDeclarationColorsProvider"/>
         <semanticTokensColorsProvider
                 serverId="php-language-server"
                 class="io.github.black1552.lang.integration.FunctionDeclarationColorsProvider"/>
+<server
+            id="python-language-server"
+            name="Python Language Server"
+            factoryClass="io.github.black1552.python.PythonLanguageServerFactory">
+        <description><![CDATA[
+            The Python language server started by the Multi Language plugin. basedpyright is
+            preferred (<code>npm install -g basedpyright</code>); pyright
+            (<code>npm install -g pyright</code>) is used as a fallback. Both are launched as
+            <code>node .../langserver.index.js --stdio</code>.
+        ]]></description>
+    </server>
+    <server
+            id="lua-language-server"
+            name="Lua Language Server"
+            factoryClass="io.github.black1552.lua.LuaLanguageServerFactory">
+        <description><![CDATA[
+            The Lua language server (LuaLS) started by the Multi Language plugin. Install it from
+            <a href="https://github.com/LuaLS/lua-language-server/releases">LuaLS releases</a> or
+            use the plugin's LuaLS installer. LuaLS speaks LSP over stdio by default, so it is
+            launched without <code>--stdio</code>; its <code>--socket</code> option is not used.
+        ]]></description>
+    </server>
+
+    <languageMapping language="MultiPython" serverId="python-language-server" languageId="python"/>
+    <languageMapping language="Lua" serverId="lua-language-server" languageId="lua"/>
+<server
+            id="typescript-language-server"
+            name="TypeScript/JavaScript Language Server"
+            factoryClass="io.github.black1552.web.TypeScriptLanguageServerFactory">
+        <description><![CDATA[
+            The <a href="https://github.com/typescript-language-server/typescript-language-server">typescript-language-server</a>
+            started by the Multi Language plugin for the IDE's existing JavaScript and TypeScript
+            languages. Install it with <code>npm install -g typescript@6.0.3 typescript-language-server@6.1.0</code>.
+            It is an addition to the JavaScript plugin's own TypeScript service, not a replacement; it can be
+            disabled in <b>Settings | Languages &amp; Frameworks | Language Servers</b>.
+        ]]></description>
+    </server>
+    <server
+            id="vue-language-server"
+            name="Vue Language Server"
+            factoryClass="io.github.black1552.web.VueLanguageServerFactory">
+        <description><![CDATA[
+            The <a href="https://github.com/vuejs/language-tools">Vue language server</a> 2.2.10 started by the
+            Multi Language plugin for the IDE's existing Vue languages, in non-hybrid mode with the globally
+            installed TypeScript as its tsdk. Install it with
+            <code>npm install -g @vue/language-server@2.2.10 typescript@6.0.3</code>. The 3.x line (tested
+            3.4.4) expects a tsserver request bridge that LSP4IJ's plain LSP client does not provide.
+            This server is mapped by the *.vue file name pattern and the plugin's own MultiVue language;
+            the Vue language and .vue file type are provided by this plugin, so no separate Vue plugin is
+            required. If the official Vue plugin or Vue Lite is also enabled, disable it (or one of the
+            Vue servers) to avoid duplicate .vue handling.
+        ]]></description>
+    </server>
+
+    <!--
+        JavaScript / TypeScript 语言 ID，已在安装的 JavaScript 插件中验证
+        （javascript-plugin build 263.7307；随附的 2026.3 插件使用相同的 ID）：
+
+          JavaScript      基础语言（较旧的语言级别）              -> LSP languageId "javascript"
+          ECMAScript 6    ES6+ 的 .js 文件和 .jsx 文件            -> "javascript"
+          TypeScript      .ts .mts .cts .ats                      -> "typescript"
+          TypeScript JSX  .tsx                                    -> "typescriptreact"
+
+        为什么 "ECMAScript 6" 对 JS 很重要：JavaScript 插件的
+        JSFileViewProviderFactory 会把 .js 文件的视图提供器基础语言切换为
+        ECMA6LanguageDialect（默认如此，且适用于任何项目级别 >= ES6），
+        而 JSXFileType 由 JavaScriptSupportLoader.ECMA_SCRIPT_6 构造，因此 .jsx 文件
+        的语言 id 也是 "ECMAScript 6"。LSP4IJ 依据
+        PsiFile.getViewProvider().getBaseLanguage() 匹配，而不是依据文件类型，
+        所以只映射 "JavaScript" 会漏掉普通的 .js 文件。
+
+        因此 .js 和 .jsx 共用同一个 IntelliJ 语言和同一个 LSP languageId。我们发送
+        "javascript"（而不是 "javascriptreact"）：typescript-language-server 会根据
+        .jsx 文件名识别 JSX。用 App.jsx + languageId "javascript" 进行的探测返回了
+        文档符号和悬停信息，没有 JSX 解析错误，结果与 "javascriptreact" 完全一致。
+        .tsx 则不同：它必须是 "typescriptreact"（将 App.tsx 作为 "typescript" 发送
+        会产生 JSX 解析错误），因此它有自己的 TypeScript JSX 映射。
+
+        不存在 "JSX" 或 "TSX" 这样的语言 id。"Flow JS" 有意不映射：Flow
+        注解不是 TypeScript，服务器会将其报告为错误。
+
+        LSP4IJ 使用 Language.findLanguageByID 解析 "language"，并静默跳过语言
+        不存在的条目（LanguageServersRegistry.loadServersAndMappingsFromExtensionPoint；
+        0.31.0 中也是同样的检查）。因此，在其他 IDE 版本中不存在的 id 会被忽略，
+        而不是报错。这四个方言都由 JavaScript 插件在启动时注册
+        （IntelliJ 的 stub-version 日志会列出 JavaScript、TypeScript、ECMAScript 6、
+        TypeScript JSX 和 Flow JS）。
+    -->
+    <languageMapping language="JavaScript" serverId="typescript-language-server" languageId="javascript"/>
+    <languageMapping language="ECMAScript 6" serverId="typescript-language-server" languageId="javascript"/>
+    <languageMapping language="TypeScript" serverId="typescript-language-server" languageId="typescript"/>
+    <languageMapping language="TypeScript JSX" serverId="typescript-language-server" languageId="typescriptreact"/>
+
+    <!--
+        Vue 映射：本插件自带 Vue 语言（MultiVue）与 .vue 文件类型，不需要官方 Vue 插件或 Vue Lite。
+        同时使用语言映射与 *.vue 文件名模式（双保险）；文件名模式对纯文本或其它 Vue 插件拥有的
+        .vue 文件也有效。如果同时启用了官方 Vue 插件或 Vue Lite，会与它们的 .vue 文件类型或
+        Volar 服务冲突，建议只保留本插件，或停用其中一个 Vue 服务器。
+    -->
+    <languageMapping language="MultiVue" serverId="vue-language-server" languageId="vue"/>
+    <fileNamePatternMapping patterns="*.vue" serverId="vue-language-server" languageId="vue"/>
     </extensions>
 
     <actions>

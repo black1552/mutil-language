@@ -4,10 +4,10 @@ import com.intellij.lang.Language
 import io.github.black1552.golang.psi.GoTokenTypes
 
 /**
- * Base class for the three Go-ish languages this plugin contributes.
+ * 本插件提供的三种类 Go 语言的基类。
  *
- * Everything the lexer / highlighter needs is carried by the dialect itself,
- * so `go`, `go.mod` and `go.work` can share one lexer implementation.
+ * 词法分析器 / 高亮器所需的一切都由方言自身携带，
+ * 因此 `go`、`go.mod` 和 `go.work` 可以共用一个词法分析器实现。
  */
 abstract class GoDialect(
     id: String,
@@ -19,7 +19,7 @@ abstract class GoDialect(
     val supportsRunes: Boolean = true,
 ) : Language(id) {
 
-    /** Token types are per-language, hence per-dialect. */
+    /** token 类型按语言划分，因此也按方言划分。 */
     val tokens: GoTokenTypes by lazy { GoTokenTypes(this) }
 
     override fun getDisplayName(): String = displayName
@@ -34,10 +34,10 @@ object GoLanguage : GoDialect(
         "map", "package", "range", "return", "select", "struct", "switch", "type", "var",
     ),
     builtins = setOf(
-        // predeclared functions
+        // 预声明的函数
         "append", "cap", "clear", "close", "complex", "copy", "delete", "imag",
         "len", "make", "max", "min", "new", "panic", "print", "println", "real", "recover",
-        // predeclared types
+        // 预声明的类型
         "any", "bool", "byte", "comparable", "complex64", "complex128", "error",
         "float32", "float64", "int", "int8", "int16", "int32", "int64", "rune",
         "string", "uint", "uint8", "uint16", "uint32", "uint64", "uintptr",

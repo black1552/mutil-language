@@ -9,15 +9,15 @@ import io.github.black1552.golang.lang.GoIcons
 import javax.swing.Icon
 
 /**
- * The `go` subcommands worth a run configuration. Everything else is better served by a
- * terminal, so the list is deliberately short.
+ * 值得做成运行配置的 `go` 子命令。其余所有子命令用终端更合适，
+ * 因此这份列表刻意保持简短。
  */
 enum class GoCommand(
     val subcommand: String,
     val displayName: String,
-    /** `go run`/`go test` accept arguments after the package; `go build`/`go vet` do not. */
+    /** `go run`/`go test` 接受包后面的参数；`go build`/`go vet` 不接受。 */
     val takesProgramArguments: Boolean,
-    /** Fixed flags inserted between the subcommand and the target (e.g. `-cover`). */
+    /** 插入在子命令与目标之间的固定标志（例如 `-cover`）。 */
     val defaultFlags: String = "",
 ) {
     RUN("run", "go run", true),

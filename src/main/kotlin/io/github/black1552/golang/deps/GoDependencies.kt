@@ -7,27 +7,27 @@ import io.github.black1552.golang.lsp.GoToolchain
 import java.io.File
 import java.nio.charset.StandardCharsets
 
-/** One Go module as declared in `go.mod`: its module path, version and the directory it lives in. */
+/** `go.mod` 中声明的一个 Go 模块：其模块路径、版本以及所在目录。 */
 data class GoModule(
     val path: String,
     val version: String?,
     val dir: File,
 ) {
     /**
-     * The name shown under External Libraries: exactly what `go.mod` requires, e.g.
-     * `github.com/gogf/gf/v2@v2.10.5` (module path + `@` + version).
+     * 在 External Libraries 下显示的名称：与 `go.mod` 中要求的完全一致，例如
+     * `github.com/gogf/gf/v2@v2.10.5`（模块路径 + `@` + 版本）。
      */
     val libraryName: String
         get() = if (version.isNullOrBlank()) path else "$path@$version"
 }
 
-/** Everything the plugin publishes to the IDE's External Libraries for one project. */
+/** 插件为一个项目发布到 IDE 的 External Libraries 的全部内容。 */
 data class GoDependencyLayout(
-    /** One entry per downloaded Go module (the module cache, including `Replace` directories). */
+    /** 每个已下载的 Go 模块对应一个条目（来自模块缓存，包括 `Replace` 指定的目录）。 */
     val modules: List<GoModule> = emptyList(),
-    /** `$GOROOT/src`: the Go standard library sources. */
+    /** `$GOROOT/src`：Go 标准库源码。 */
     val goRootSources: File? = null,
-    /** `vendor/` of a Composer (PHP) project. */
+    /** Composer（PHP）项目的 `vendor/` 目录。 */
     val phpVendorDirs: List<File> = emptyList(),
 ) {
     val isEmpty: Boolean
@@ -35,13 +35,13 @@ data class GoDependencyLayout(
 }
 
 /**
- * Discovers the on-disk source trees that back the two supported languages:
+ * 发现为这两种受支持语言提供支撑的磁盘源码目录树：
  *
- *  - Go: `go list -m -json all` (module path, version and module-cache directory) and GOROOT/src
- *  - PHP: the project's Composer `vendor/` directory
+ *  - Go：`go list -m -json all`（模块路径、版本和模块缓存目录）以及 GOROOT/src
+ *  - PHP：项目中的 Composer `vendor/` 目录
  *
- * The modules are published as External Libraries by [GoLibrariesService], one library per
- * module, named exactly as in `go.mod` (`module/path@vX.Y.Z`).
+ * 这些模块由 [GoLibrariesService] 发布为 External Libraries，每个模块对应一个库，
+ * 名称与 `go.mod` 中完全一致（`module/path@vX.Y.Z`）。
  */
 object GoDependencies {
 
@@ -106,7 +106,7 @@ object GoDependencies {
     private fun parseModule(objectText: String): GoModule? {
         val path = stringField(objectText, "Path") ?: return null
         val version = stringField(objectText, "Version")
-        // For a `replace`d module the directory lives in the nested "Replace" object.
+        // 对于被 `replace` 的模块，目录位于嵌套的 "Replace" 对象中。
         val replaceIndex = objectText.indexOf("\"Replace\"")
         val dirText = if (replaceIndex >= 0) {
             stringField(objectText.substring(replaceIndex), "Dir")
@@ -117,7 +117,7 @@ object GoDependencies {
         return GoModule(path, version, dir)
     }
 
-    /** `go list -m -json all` prints concatenated JSON objects; split them on top-level braces. */
+    /** `go list -m -json all` 会输出首尾相接的多个 JSON 对象；按顶层花括号将它们拆分。 */
     private fun splitJsonObjects(json: String): List<String> {
         val objects = ArrayList<String>()
         var depth = 0

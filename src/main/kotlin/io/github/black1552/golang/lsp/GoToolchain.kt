@@ -1,7 +1,7 @@
 package io.github.black1552.golang.lsp
 
 import com.intellij.execution.configurations.GeneralCommandLine
-import com.intellij.execution.configurations.PathEnvironmentVariableUtil
+import io.github.black1552.compat.PathScanner
 import com.intellij.execution.process.CapturingProcessHandler
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.util.SystemInfo
@@ -13,9 +13,8 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * Locates the Go toolchain. Nothing here is configured by default: the plugin looks
- * in the same places a terminal would, and only falls back to the explicit paths
- * from [GoSettings] when they are set.
+ * 定位 Go 工具链。默认情况下这里不做任何配置：插件会像终端一样在相同的
+ * 位置查找，只有在 [GoSettings] 中显式设置了路径时，才会回退到这些路径。
  */
 object GoToolchain {
 
@@ -24,7 +23,7 @@ object GoToolchain {
     private const val GOPLS = "gopls"
     private const val GO = "go"
 
-    /** Cached result of `go env GOPATH` / `go env GOBIN`; discovery is not free. */
+    /** `go env GOPATH` / `go env GOBIN` 的缓存结果；探测并非没有代价。 */
     @Volatile
     private var cachedGoBinDir: Path? = null
 
@@ -46,8 +45,8 @@ object GoToolchain {
 
         val name = executableName(tool)
 
-        PathEnvironmentVariableUtil.findInPath(name)?.let { return it.toPath() }
-        PathEnvironmentVariableUtil.findInPath(tool)?.let { return it.toPath() }
+        PathScanner.findFirst(name)?.let { return it }
+        PathScanner.findFirst(tool)?.let { return it }
 
         for (dir in candidateBinDirs()) {
             val candidate = dir.resolve(name)
@@ -68,7 +67,7 @@ object GoToolchain {
         System.getProperty("user.home")?.let { dirs.add(Paths.get(it, "go", "bin")) }
         goEnvBinDir()?.let { dirs.add(it) }
 
-        // Common installation locations for the go distribution itself.
+        // go 发行版本身的常见安装位置。
         if (SystemInfo.isWindows) {
             dirs.add(Paths.get("C:\\Program Files\\Go\\bin"))
             System.getenv("LOCALAPPDATA")?.let { dirs.add(Paths.get(it, "Programs", "Go", "bin")) }
@@ -80,16 +79,16 @@ object GoToolchain {
         return dirs.toList()
     }
 
-    /** Asks the go binary where it installs tools. Result is cached for the session. */
+    /** 询问 go 可执行文件把工具安装到哪里。结果在会话期间缓存。 */
     private fun goEnvBinDir(): Path? {
         cachedGoBinDir?.let { return it }
 
-        val go = PathEnvironmentVariableUtil.findInPath(executableName(GO))
-            ?: PathEnvironmentVariableUtil.findInPath(GO)
+        val go = PathScanner.findFirst(executableName(GO))
+            ?: PathScanner.findFirst(GO)
             ?: return null
 
         val output = runCatching {
-            val commandLine = GeneralCommandLine(go.absolutePath, "env", "GOBIN", "GOPATH")
+            val commandLine = GeneralCommandLine(go.toAbsolutePath().toString(), "env", "GOBIN", "GOPATH")
                 .withCharset(StandardCharsets.UTF_8)
             CapturingProcessHandler(commandLine).runProcess(5_000)
         }.getOrElse {
@@ -112,15 +111,15 @@ object GoToolchain {
         return result
     }
 
-    /** Accepts paths such as ~/go/bin/gopls that a user typed into the settings. */
+    /** 接受用户输入到设置中的路径，例如 ~/go/bin/gopls。 */
     private fun expandUserHome(path: String): String =
         if (path.startsWith("~")) System.getProperty("user.home") + path.substring(1) else path
 
     private fun isExecutable(path: Path): Boolean = Files.isRegularFile(path) && Files.isReadable(path)
 
     /**
-     * Environment for the gopls process: the IDE is often started from a launcher that
-     * does not see the user's shell PATH, so the go directory is prepended explicitly.
+     * gopls 进程的环境：IDE 常常由看不到用户 shell PATH 的启动器启动，
+     * 因此这里显式把 go 所在目录加到 PATH 前面。
      */
     fun environment(): Map<String, String> {
         val go = findGo() ?: return emptyMap()

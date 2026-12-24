@@ -1,5 +1,7 @@
 # Syntax highlighting
 
+English | [简体中文](highlighting.zh-CN.md)
+
 **Files:** `highlight/GoSyntaxHighlighter.kt`, `highlight/GoColorSettingsPage.kt`
 
 ## Why this exists
