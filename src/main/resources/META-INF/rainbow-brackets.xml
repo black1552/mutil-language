@@ -1,13 +1,30 @@
 <idea-plugin>
-    <!-- 仅在安装 Rainbow Brackets Lite 时加载（可选 <depends>）。
-         为本插件贡献的 Go 和 PHP 语言提供括号对，
-         使 Rainbow 能像对待 Java/Kotlin 等语言那样为它们的括号着色。 -->
+    <!-- 可选的 Rainbow Brackets Lite 兼容层（仅当安装了该插件时加载）。
+         本插件的彩虹括号由内置 RainbowBracketsAnnotator 直接实现，不需要安装 Rainbow Brackets Lite；
+         如果用户恰好安装了它，这里仍为插件自带的语言提供括号对，行为不变。
+           Go / go.mod / go.work、PHP、Python、Lua、Vue（模板 {{ }}、脚本与样式中的 () [] {}）。
+         JavaScript / TypeScript 由 Rainbow 自带的 JavaScript 集成（JSX.xml）负责，无需重复注册。 -->
     <extensions defaultExtensionNs="izhangzhihao.rainbow.brackets.lite">
         <bracePairProvider
                 language="Go"
                 implementationClass="io.github.black1552.golang.integration.GoRainbowBracePairProvider"/>
         <bracePairProvider
+                language="go.mod"
+                implementationClass="io.github.black1552.golang.integration.GoModRainbowBracePairProvider"/>
+        <bracePairProvider
+                language="go.work"
+                implementationClass="io.github.black1552.golang.integration.GoWorkRainbowBracePairProvider"/>
+        <bracePairProvider
                 language="PHP"
                 implementationClass="io.github.black1552.php.integration.PhpRainbowBracePairProvider"/>
+        <bracePairProvider
+                language="MultiPython"
+                implementationClass="io.github.black1552.python.integration.PythonRainbowBracePairProvider"/>
+        <bracePairProvider
+                language="Lua"
+                implementationClass="io.github.black1552.lua.integration.LuaRainbowBracePairProvider"/>
+        <bracePairProvider
+                language="MultiVue"
+                implementationClass="io.github.black1552.vue.integration.VueRainbowBracePairProvider"/>
     </extensions>
 </idea-plugin>

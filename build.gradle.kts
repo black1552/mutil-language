@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "io.github.black1552"
-version = "0.3.0"
+version = "0.3.1"
 
 kotlin {
     // 固定工具链，而不是继承它。否则 IntelliJ Platform 插件会根据

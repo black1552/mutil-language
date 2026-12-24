@@ -23,15 +23,19 @@ object VueTokenTypes {
     val LINE_COMMENT: IElementType = t("LINE_COMMENT")
     val BLOCK_COMMENT: IElementType = t("BLOCK_COMMENT")
 
-    // 字面量。
+    // 字面量。ATTRIBUTE_VALUE 是模板标签属性值的引号字符串（用 HTML/XML 属性值颜色），
+    // STRING 是 <script>、插值表达式与 <style> 中的字符串。
     val STRING: IElementType = t("STRING")
+    val ATTRIBUTE_VALUE: IElementType = t("ATTRIBUTE_VALUE")
     val NUMBER: IElementType = t("NUMBER")
 
     // 模板词法单元。
     val TAG_NAME: IElementType = t("TAG_NAME")
     val ATTRIBUTE: IElementType = t("ATTRIBUTE")
     val TAG_DELIMITER: IElementType = t("TAG_DELIMITER")
-    val INTERPOLATION: IElementType = t("INTERPOLATION")
+    /** `{{` 与 `}}` 分开成对，供 Rainbow Brackets / 括号匹配 / 嵌套 PSI 使用。 */
+    val INTERPOLATION_OPEN: IElementType = t("INTERPOLATION_OPEN")
+    val INTERPOLATION_CLOSE: IElementType = t("INTERPOLATION_CLOSE")
     val TEXT: IElementType = t("TEXT")
 
     // 脚本/样式中的名称与关键字。
@@ -58,7 +62,7 @@ object VueTokenTypes {
     val DOT: IElementType = t("DOT")
 
     val COMMENTS: TokenSet = TokenSet.create(HTML_COMMENT, LINE_COMMENT, BLOCK_COMMENT)
-    val STRINGS: TokenSet = TokenSet.create(STRING)
+    val STRINGS: TokenSet = TokenSet.create(STRING, ATTRIBUTE_VALUE)
     val NUMBERS: TokenSet = TokenSet.create(NUMBER)
     val KEYWORDS: TokenSet = TokenSet.create(KEYWORD)
     val CONSTANTS: TokenSet = TokenSet.create(CONSTANT)

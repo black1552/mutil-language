@@ -42,6 +42,7 @@ class VueParserDefinition : ParserDefinition {
             VueTokenTypes.LPAREN to VueTokenTypes.RPAREN,
             VueTokenTypes.LBRACKET to VueTokenTypes.RBRACKET,
             VueTokenTypes.LBRACE to VueTokenTypes.RBRACE,
+            VueTokenTypes.INTERPOLATION_OPEN to VueTokenTypes.INTERPOLATION_CLOSE,
         ),
         VueTokenTypes.PAIR,
     )

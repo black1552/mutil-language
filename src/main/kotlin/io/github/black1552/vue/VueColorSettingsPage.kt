@@ -58,7 +58,8 @@ class VueColorSettingsPage : ColorSettingsPage {
     private companion object {
         val DESCRIPTORS: Array<AttributesDescriptor> = arrayOf(
             AttributesDescriptor("Tag name", VueColors.TAG_NAME),
-            AttributesDescriptor("Attribute", VueColors.ATTRIBUTE),
+            AttributesDescriptor("Attribute name", VueColors.ATTRIBUTE),
+            AttributesDescriptor("Attribute value", VueColors.ATTRIBUTE_VALUE),
             AttributesDescriptor("Tag delimiter", VueColors.TAG_DELIMITER),
             AttributesDescriptor("Interpolation", VueColors.INTERPOLATION),
             AttributesDescriptor("Keyword", VueColors.KEYWORD),

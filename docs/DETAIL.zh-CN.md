@@ -52,7 +52,7 @@ IDE 现有 JavaScript 插件的语言会映射到 [typescript-language-server](h
 
 ### 通过 Vue language server 2.2.10 支持 Vue
 
-`.vue` 文件由本插件自带的语言与文件类型拥有：`MultiVue`，显示为 **Vue (Multi Language)**，并带有自己的词法/高亮器（覆盖模板、`<script>`（JS/TS）与 `<style>`（CSS）段）、注释器、括号匹配器、配色设置页和图标。[@vue/language-server](https://github.com/vuejs/language-tools) 2.2.10（`vue-language-server --stdio`）通过 LSP 提供补全、诊断、悬停和导航；它以非混合模式启动，使用全局 TypeScript `tsdk`，并设置 `vue.hybridMode = false`。固定并测试 2.2.10 版本，是因为 3.x 系列需要 `tsserver/request` 桥接，而 LSP4IJ 的普通 LSP 客户端并不提供这一能力。
+`.vue` 文件由本插件自带的语言与文件类型拥有：`MultiVue`，显示为 **Vue (Multi Language)**，并带有自己的词法/高亮器（覆盖模板、`<script>`（JS/TS）与 `<style>`（CSS）段）、注释器、括号匹配器、配色设置页和图标。模板标签名、属性名与属性值沿用 IDE 的 HTML/JSX `XML_TAG_NAME` / `XML_ATTRIBUTE_NAME` / `XML_ATTRIBUTE_VALUE` 配色，所以 Vue 的 `<div class="...">` 与 JSX 中的 `div` 颜色一致。[@vue/language-server](https://github.com/vuejs/language-tools) 2.2.10（`vue-language-server --stdio`）通过 LSP 提供补全、诊断、悬停和导航；它会与 TypeScript 语言服务一起启动（JS 与 TS 共用一个 `typescript-language-server`），以非混合模式运行，使用全局 TypeScript `tsdk`，并设置 `vue.hybridMode = false`。固定并测试 2.2.10 版本，是因为 3.x 系列需要 `tsserver/request` 桥接，而 LSP4IJ 的普通 LSP 客户端并不提供这一能力。
 
 **无需额外的 Vue 插件。** 由于语言 id 是 `MultiVue`（不是官方的 `Vue` / `VueLite`），本插件无需官方 Vue 插件或 Vue Lite 即可工作。如果同时启用了它们，请停用（或停用其中一个 Vue 服务器），以免 `.vue` 文件类型和 Volar 诊断重复。服务器既映射到 `MultiVue`，也按 `*.vue` 文件名模式映射。
 
@@ -63,7 +63,8 @@ IDE 现有 JavaScript 插件的语言会映射到 [typescript-language-server](h
 * 对 Go、`go.mod`、`go.work`、PHP、Python 和 Lua 的**语法高亮**，附带配色方案页、可由用户覆盖的颜色、注释切换和括号匹配。
 * 通过语言服务器提供**补全**、诊断、悬停提示、导航、引用、重命名、格式化、签名帮助、代码折叠、结构视图和调用层次（以各服务器实际实现的能力为限）。
 * 面向 Go 和 PHP 的**用法计数 inlay hints**（`在用 N`，显示在函数、方法、结构体/类型、类/接口/trait/枚举以及常量的声明上方）；点击提示即可显示用法。使用稳定的 `InlayModel` API 实现。
-* **Go/PHP 附加功能：**函数调用与声明使用相同颜色、集成 Rainbow Brackets Lite、Go/PHP 代码样式页接入 Reformat Code、Go 运行/测试配置和 Delve 调试、Go 模块与 Composer `vendor/` 的 External Libraries。
+* **Go/PHP 附加功能：**函数调用与声明使用相同颜色、Go/PHP 代码样式页接入 Reformat Code、Go 运行/测试配置和 Delve 调试、Go 模块与 Composer `vendor/` 的 External Libraries。
+* **所有支持语言内置彩虹括号：**无需安装 Rainbow Brackets Lite。一个不依赖语言服务的注解器用各语言自己的词法分析器扫描文件，把 `()`、`[]`、`{}`（以及 Vue 的 `{{ }}`）按嵌套深度配对，并循环使用 7 种随主题适配的颜色；字符串和注释中的括号会被忽略。支持 Go、`go.mod`、`go.work`、PHP、Python、Lua、Vue 以及 JavaScript / TypeScript，并会覆盖语义 token 的括号颜色。若恰好安装了 Rainbow Brackets Lite，可选的 `rainbow-brackets.xml` 仍会向它提供括号对。
 * **Web 附加功能：**通过独立的 LSP4IJ 服务器提供 JS/TS/Vue 语言服务；当缺少 Node.js、服务器模块或 Vue tsdk 时，会显示可操作的配置提示横幅。
 * 为 Go、`go.mod`、`go.work`、PHP、Python 和 Lua 提供**文件图标**。
 

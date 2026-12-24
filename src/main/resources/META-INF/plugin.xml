@@ -43,6 +43,11 @@
         structure view, call hierarchy and inlay hints - as far as each server implements
         them. Go and PHP also get clickable usage counts above declarations.</p>
 
+        <p><b>Built-in rainbow brackets:</b> no extra plugin is needed — bracket pairs in Go,
+        go.mod, go.work, PHP, Python, Lua, Vue (template <code>{{ ... }}</code> and brackets in
+        <code>&lt;script&gt;</code>/<code>&lt;style&gt;</code>) and JavaScript/TypeScript are
+        coloured by nesting depth with 7 theme-aware colours.</p>
+
         <h3>Requirements</h3>
         <ul>
             <li>Go: a Go toolchain and <code>gopls</code> (<code>go install
@@ -378,6 +383,18 @@
             language="MultiVue"
             implementationClass="com.redhat.devtools.lsp4ij.features.codeBlockProvider.LSPCodeBlockProvider"
             order="first"/>
+    <!-- 内置彩虹括号：无需安装 Rainbow Brackets Lite，所有支持语言直接生效 -->
+    <annotator language="Go" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
+    <annotator language="go.mod" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
+    <annotator language="go.work" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
+    <annotator language="PHP" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
+    <annotator language="MultiPython" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
+    <annotator language="Lua" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
+    <annotator language="MultiVue" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
+    <annotator language="JavaScript" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
+    <annotator language="ECMAScript 6" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
+    <annotator language="TypeScript" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
+    <annotator language="TypeScript JSX" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
     <editorNotificationProvider
             implementation="io.github.black1552.web.WebSetupNotificationProvider"/>
     <!-- Go/PHP 声明上方可点击的用法计数；使用稳定的 InlayModel API（不依赖实验性的 inlay hints API） -->

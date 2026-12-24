@@ -36,7 +36,7 @@ class VueLexer : LexerBase() {
         this.startOffset = startOffset
         this.endOffset = endOffset
         this.offset = startOffset
-        this.state = if (initialState in STATE_TEMPLATE..STATE_CLOSING_TAG) initialState else STATE_TEMPLATE
+        this.state = if (initialState in STATE_TEMPLATE..STATE_INTERPOLATION) initialState else STATE_TEMPLATE
         this.tagName = null
         advance()
     }
@@ -63,6 +63,7 @@ class VueLexer : LexerBase() {
         when (state) {
             STATE_SCRIPT -> advanceScript()
             STATE_STYLE -> advanceStyle()
+            STATE_INTERPOLATION -> advanceInterpolation()
             STATE_TAG, STATE_CLOSING_TAG, STATE_SCRIPT_OPEN, STATE_STYLE_OPEN -> advanceTag()
             else -> advanceTemplate()
         }
@@ -83,9 +84,11 @@ class VueLexer : LexerBase() {
             }
 
             startsWithAt("{{", offset) -> {
-                val end = indexOf("}}", offset + 2)
-                emit(VueTokenTypes.INTERPOLATION, if (end < 0) endOffset else end + 2)
+                state = STATE_INTERPOLATION
+                emit(VueTokenTypes.INTERPOLATION_OPEN, offset + 2)
             }
+
+            startsWithAt("}}", offset) -> emit(VueTokenTypes.INTERPOLATION_CLOSE, offset + 2)
 
             c == '<' -> when {
                 startsWithAt("</", offset) -> {
@@ -114,12 +117,75 @@ class VueLexer : LexerBase() {
                 var i = offset
                 while (i < endOffset) {
                     val ch = buffer[i]
-                    if (isWhitespace(ch) || ch == '<') break
-                    if (ch == '{' && i + 1 < endOffset && buffer[i + 1] == '{') break
+                    if (isWhitespace(ch) || ch == '<' || ch == '{' || ch == '}') break
                     i++
                 }
                 if (i == offset) i++
                 emit(VueTokenTypes.TEXT, i)
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // {{ ... }} 插值表达式
+    // ---------------------------------------------------------------------------------------
+
+    private fun advanceInterpolation() {
+        val c = buffer[offset]
+
+        if (isWhitespace(c)) {
+            emit(TokenType.WHITE_SPACE, scanWhitespace())
+            return
+        }
+
+        if (startsWithAt("}}", offset)) {
+            state = STATE_TEMPLATE
+            emit(VueTokenTypes.INTERPOLATION_CLOSE, offset + 2)
+            return
+        }
+
+        if (c == '"' || c == '\'' || c == '`') {
+            emit(VueTokenTypes.STRING, scanQuotedString())
+            return
+        }
+
+        if (c.isDigit() || (c == '.' && offset + 1 < endOffset && buffer[offset + 1].isDigit())) {
+            emit(VueTokenTypes.NUMBER, scanNumber())
+            return
+        }
+
+        if (isIdentifierStart(c)) {
+            var i = offset + 1
+            while (i < endOffset && isIdentifierPart(buffer[i])) i++
+            val text = buffer.substring(offset, i)
+            val type = when {
+                text in VueKeywords.KEYWORDS -> VueTokenTypes.KEYWORD
+                text in VueKeywords.CONSTANTS -> VueTokenTypes.CONSTANT
+                else -> VueTokenTypes.IDENTIFIER
+            }
+            emit(type, i)
+            return
+        }
+
+        when (c) {
+            '(' -> emit(VueTokenTypes.LPAREN, offset + 1)
+            ')' -> emit(VueTokenTypes.RPAREN, offset + 1)
+            '{' -> emit(VueTokenTypes.LBRACE, offset + 1)
+            '}' -> emit(VueTokenTypes.RBRACE, offset + 1)
+            '[' -> emit(VueTokenTypes.LBRACKET, offset + 1)
+            ']' -> emit(VueTokenTypes.RBRACKET, offset + 1)
+            ';' -> emit(VueTokenTypes.SEMICOLON, offset + 1)
+            ',' -> emit(VueTokenTypes.COMMA, offset + 1)
+            '.' -> emit(VueTokenTypes.DOT, offset + 1)
+            ':' -> emit(VueTokenTypes.COLON, offset + 1)
+            else -> {
+                if (isOperatorChar(c)) {
+                    var i = offset + 1
+                    while (i < endOffset && isOperatorChar(buffer[i])) i++
+                    emit(VueTokenTypes.OPERATOR, i)
+                } else {
+                    emit(VueTokenTypes.PUNCTUATION, offset + 1)
+                }
             }
         }
     }
@@ -129,7 +195,7 @@ class VueLexer : LexerBase() {
         when {
             isWhitespace(c) -> emit(TokenType.WHITE_SPACE, scanWhitespace())
 
-            c == '"' || c == '\'' -> emit(VueTokenTypes.STRING, scanQuotedString())
+            c == '"' || c == '\'' -> emit(VueTokenTypes.ATTRIBUTE_VALUE, scanQuotedString())
 
             c == '>' -> {
                 when (state) {
@@ -457,5 +523,6 @@ class VueLexer : LexerBase() {
         const val STATE_STYLE_OPEN = 4
         const val STATE_TAG = 5
         const val STATE_CLOSING_TAG = 6
+        const val STATE_INTERPOLATION = 7
     }
 }

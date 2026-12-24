@@ -15,6 +15,7 @@ class VueBraceMatcher : PairedBraceMatcher {
         BracePair(VueTokenTypes.LBRACE, VueTokenTypes.RBRACE, true),
         BracePair(VueTokenTypes.LPAREN, VueTokenTypes.RPAREN, false),
         BracePair(VueTokenTypes.LBRACKET, VueTokenTypes.RBRACKET, false),
+        BracePair(VueTokenTypes.INTERPOLATION_OPEN, VueTokenTypes.INTERPOLATION_CLOSE, false),
     )
 
     override fun getPairs(): Array<BracePair> = pairs

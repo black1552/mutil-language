@@ -37,10 +37,13 @@ The full description, requirements and limitations live in [docs/DETAIL.md](docs
 - **Vue** — a built-in Vue single-file component language provided by this plugin:
   `.vue` file type, syntax highlighting for template / `<script>` / `<style>`, comments,
   braces, colour settings page and code intelligence from
-  [Vue language server](https://github.com/vuejs/language-tools) 2.2.10 (Volar). No
-  separate Vue plugin is required. If the official Vue plugin or the third-party **Vue
-  Lite** plugin is also enabled, disable it (or one of the Vue servers) to avoid duplicate
-  `.vue` handling.
+  [Vue language server](https://github.com/vuejs/language-tools) 2.2.10 (Volar). Vue
+  template tag / attribute / attribute-value colours follow the IDE's HTML/JSX colours, so
+  `<div class="...">` in a `.vue` file looks the same as `div` in JSX. No separate Vue plugin
+  is required. Volar starts together with the TypeScript language service (JS and TS share a
+  single `typescript-language-server`). If the official Vue plugin or the third-party
+  **Vue Lite** plugin is also enabled, disable it (or one of the Vue servers) to avoid
+  duplicate `.vue` handling.
 - **Clickable usage counts** above Go and PHP declarations (`在用 N`), implemented with the
   platform's stable `InlayModel` API (no deprecated or experimental inlay API usage);
   clicking shows the usages.
@@ -48,9 +51,15 @@ The full description, requirements and limitations live in [docs/DETAIL.md](docs
   [LSP4IJ](https://plugins.jetbrains.com/plugin/23257-lsp4ij): completion, diagnostics,
   hover, go to definition, references, rename, formatting, signature help, folding,
   structure view, call hierarchy and inlay hints as far as each server implements them.
-- **Go/PHP extras** — function calls share the declaration colour, Rainbow Brackets Lite
-  integration, Go/PHP code style pages wired to Reformat Code, Composer/Go module External
-  Libraries, and Go debugging.
+- **Go/PHP extras** — function calls share the declaration colour, Go/PHP code style pages
+  wired to Reformat Code, Composer/Go module External Libraries, and Go debugging.
+- **Built-in rainbow brackets for every supported language** — no Rainbow Brackets Lite
+  installation or configuration needed: bracket pairs in Go, `go.mod`, `go.work`, PHP,
+  Python, Lua, Vue (template `{{ ... }}`, `<script>` and `<style>` brackets) and
+  JavaScript / TypeScript are coloured by nesting depth, cycling through 7 theme-aware
+  colours. The effect works out of the box and is enforced over language-server semantic
+  colours. If Rainbow Brackets Lite is also installed, this plugin still contributes
+  bracket pairs to it for compatibility.
 - File icons that stay legible at 16 × 16 for Go, `go.mod`, `go.work`, PHP, Python and Lua.
 
 ## Requirements

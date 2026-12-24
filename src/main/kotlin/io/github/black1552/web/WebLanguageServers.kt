@@ -2,6 +2,7 @@ package io.github.black1552.web
 
 import com.google.gson.JsonObject
 import com.intellij.execution.configurations.GeneralCommandLine
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
@@ -191,6 +192,17 @@ class VueConnectionProvider(private val project: Project) : OSProcessStreamConne
         )
         setCommandLine(commandLine)
         super.start()
+
+        // 与 TypeScript 语言服务一起启动：TS 与 JS 共用一个 typescript-language-server 实现，
+        // Vue 项目通常也包含 .ts/.js 文件；这里在 Vue 服务器启动后一并启动 TS 服务器，
+        // 这样用户打开 Vue 项目时能同时看到 Vue 与 TypeScript 两个语言服务。
+        ApplicationManager.getApplication().invokeLater {
+            if (!project.isDisposed) {
+                runCatching {
+                    LanguageServerManager.getInstance(project).start(TYPESCRIPT_LANGUAGE_SERVER_ID)
+                }.onFailure { LOG.warn("Could not start TypeScript language server alongside Vue", it) }
+            }
+        }
     }
 
     /**

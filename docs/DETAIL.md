@@ -96,9 +96,12 @@ Language Server` in **Settings | Languages & Frameworks | Language Servers**.
 `.vue` files are owned by a language and file type contributed by this plugin itself:
 `MultiVue`, shown as **Vue (Multi Language)**, with its own lexer/highlighter for the
 template, `<script>` (JS/TS) and `<style>` (CSS) sections, commenter, brace matcher, colour
-settings page and icon. [@vue/language-server](https://github.com/vuejs/language-tools)
+settings page and icon. Template tag names, attribute names and attribute values reuse the
+IDE's HTML/JSX `XML_TAG_NAME` / `XML_ATTRIBUTE_NAME` / `XML_ATTRIBUTE_VALUE` colours, so a
+Vue `<div class="...">` matches `div` in JSX. [@vue/language-server](https://github.com/vuejs/language-tools)
 2.2.10 (`vue-language-server --stdio`) provides completion, diagnostics, hover and
-navigation over LSP; it runs in non-hybrid mode with the global TypeScript `tsdk` and
+navigation over LSP; it starts together with the TypeScript language server (JS and TS share
+one `typescript-language-server`) and runs in non-hybrid mode with the global TypeScript `tsdk` and
 `vue.hybridMode = false`. Version 2.2.10 is pinned/tested because the 3.x line expects a
 `tsserver/request` bridge that LSP4IJ's plain LSP client does not provide.
 
@@ -123,9 +126,16 @@ Server" mapping `*.vue`, usually installing `@vue/language-server` 3.x), disable
 * **Usage count inlay hints** for Go and PHP (`在用 N`, above declarations of functions,
   methods, structs/types, classes/interfaces/traits/enums and constants); click the hint to
   show usages. Implemented with the stable `InlayModel` API.
-* **Go/PHP extras:** function calls share the declaration colour, Rainbow Brackets Lite
-  integration, Go/PHP Code Style pages wired to Reformat Code, Go run/test configurations
-  and Delve debugging, External Libraries for Go modules and Composer `vendor/`.
+* **Go/PHP extras:** function calls share the declaration colour, Go/PHP Code Style pages
+  wired to Reformat Code, Go run/test configurations and Delve debugging, External Libraries
+  for Go modules and Composer `vendor/`.
+* **Built-in rainbow brackets (all supported languages):** no Rainbow Brackets Lite
+  installation is required. A language-server-independent annotator scans each supported
+  file with its own lexer, pairs `()`, `[]`, `{}` (and Vue's `{{ }}`) by nesting depth and
+  cycles 7 theme-aware colours; string/comment brackets are ignored. It covers Go, `go.mod`,
+  `go.work`, PHP, Python, Lua, Vue and JavaScript / TypeScript, and is enforced over
+  semantic-token colours. The optional `rainbow-brackets.xml` still contributes bracket
+  pairs to Rainbow Brackets Lite when that plugin happens to be installed.
 * **Web extras:** JS/TS/Vue language services via separate LSP4IJ servers, with an
   actionable setup banner when Node.js, the server module or the Vue tsdk is missing.
 * **File icons** for Go, `go.mod`, `go.work`, PHP, Python and Lua.

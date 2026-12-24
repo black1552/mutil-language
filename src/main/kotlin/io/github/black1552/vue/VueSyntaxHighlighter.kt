@@ -23,9 +23,27 @@ object VueColors {
     private fun key(name: String, fallback: TextAttributesKey): TextAttributesKey =
         TextAttributesKey.createTextAttributesKey(name, fallback)
 
-    val TAG_NAME = key("MULTI_VUE_TAG_NAME", DefaultLanguageHighlighterColors.KEYWORD)
-    val ATTRIBUTE = key("MULTI_VUE_ATTRIBUTE", DefaultLanguageHighlighterColors.IDENTIFIER)
-    val TAG_DELIMITER = key("MULTI_VUE_TAG_DELIMITER", DefaultLanguageHighlighterColors.OPERATION_SIGN)
+    /**
+     * 使用 HTML/XML 插件已注册的标准颜色键（XML_TAG_NAME、XML_ATTRIBUTE_NAME、
+     * XML_ATTRIBUTE_VALUE、XML_TAG、XML_COMMENT），让模板标签/属性与 App.tsx 等 JSX 标签颜色一致。
+     *
+     * 不能自己用同名 createTextAttributesKey：那会和 XML 插件的同名键（fallback 不同）冲突并抛出
+     * IllegalStateException。这里先强制初始化 XML 插件的 XmlHighlighterColors 类，再按名称查找。
+     * 若当前 IDE 没有 XML 插件/类不可见，则回退到默认语言颜色，不影响高亮。
+     */
+    private fun xmlKey(name: String, fallback: TextAttributesKey): TextAttributesKey {
+        runCatching {
+            Class.forName(XML_COLORS_CLASS, true, javaClass.classLoader)
+        }
+        return TextAttributesKey.find(name) ?: fallback
+    }
+
+    // 模板标签、属性名、属性值与定界符使用与 HTML / JSX 相同的 XmlHighlighterColors 键，
+    // 这样 Vue 模板中的 <div class="demo"> 与 App.tsx 中 JSX 的 div 标签、class 属性颜色一致。
+    val TAG_NAME = xmlKey("XML_TAG_NAME", DefaultLanguageHighlighterColors.KEYWORD)
+    val ATTRIBUTE = xmlKey("XML_ATTRIBUTE_NAME", DefaultLanguageHighlighterColors.IDENTIFIER)
+    val ATTRIBUTE_VALUE = xmlKey("XML_ATTRIBUTE_VALUE", DefaultLanguageHighlighterColors.STRING)
+    val TAG_DELIMITER = xmlKey("XML_TAG", DefaultLanguageHighlighterColors.OPERATION_SIGN)
     val INTERPOLATION = key("MULTI_VUE_INTERPOLATION", DefaultLanguageHighlighterColors.CONSTANT)
     val KEYWORD = key("MULTI_VUE_KEYWORD", DefaultLanguageHighlighterColors.KEYWORD)
     val CONSTANT = key("MULTI_VUE_CONSTANT", DefaultLanguageHighlighterColors.CONSTANT)
@@ -34,7 +52,7 @@ object VueColors {
     val IDENTIFIER = key("MULTI_VUE_IDENTIFIER", DefaultLanguageHighlighterColors.IDENTIFIER)
     val LINE_COMMENT = key("MULTI_VUE_LINE_COMMENT", DefaultLanguageHighlighterColors.LINE_COMMENT)
     val BLOCK_COMMENT = key("MULTI_VUE_BLOCK_COMMENT", DefaultLanguageHighlighterColors.BLOCK_COMMENT)
-    val HTML_COMMENT = key("MULTI_VUE_HTML_COMMENT", DefaultLanguageHighlighterColors.BLOCK_COMMENT)
+    val HTML_COMMENT = xmlKey("XML_COMMENT", DefaultLanguageHighlighterColors.BLOCK_COMMENT)
     val OPERATOR = key("MULTI_VUE_OPERATOR", DefaultLanguageHighlighterColors.OPERATION_SIGN)
     val BRACES = key("MULTI_VUE_BRACES", DefaultLanguageHighlighterColors.BRACES)
     val PARENS = key("MULTI_VUE_PARENS", DefaultLanguageHighlighterColors.PARENTHESES)
@@ -44,6 +62,8 @@ object VueColors {
     val DOT = key("MULTI_VUE_DOT", DefaultLanguageHighlighterColors.DOT)
     val BAD_CHARACTER: TextAttributesKey =
         TextAttributesKey.createTextAttributesKey("MULTI_VUE_BAD_CHARACTER", HighlighterColors.BAD_CHARACTER)
+
+    private const val XML_COLORS_CLASS: String = "com.intellij.openapi.editor.XmlHighlighterColors"
 }
 
 /** Vue 的语法高亮器：把 [VueLexer] 产生的 token 映射到 [VueColors]。 */
@@ -55,8 +75,9 @@ class VueSyntaxHighlighter : SyntaxHighlighterBase() {
         val key: TextAttributesKey? = when (tokenType) {
             VueTokenTypes.TAG_NAME -> VueColors.TAG_NAME
             VueTokenTypes.ATTRIBUTE -> VueColors.ATTRIBUTE
+            VueTokenTypes.ATTRIBUTE_VALUE -> VueColors.ATTRIBUTE_VALUE
             VueTokenTypes.TAG_DELIMITER -> VueColors.TAG_DELIMITER
-            VueTokenTypes.INTERPOLATION -> VueColors.INTERPOLATION
+            VueTokenTypes.INTERPOLATION_OPEN, VueTokenTypes.INTERPOLATION_CLOSE -> VueColors.INTERPOLATION
             VueTokenTypes.KEYWORD -> VueColors.KEYWORD
             VueTokenTypes.CONSTANT -> VueColors.CONSTANT
             VueTokenTypes.STRING -> VueColors.STRING
