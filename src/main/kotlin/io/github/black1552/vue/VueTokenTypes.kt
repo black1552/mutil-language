@@ -42,6 +42,8 @@ object VueTokenTypes {
     val KEYWORD: IElementType = t("KEYWORD")
     val CONSTANT: IElementType = t("CONSTANT")
     val IDENTIFIER: IElementType = t("IDENTIFIER")
+    /** TypeScript 脚本中的内建类型名（`string`、`number`、`any` 等）；JS 脚本中它们是普通标识符。 */
+    val TYPE_NAME: IElementType = t("TYPE_NAME")
 
     // 运算符与标点。
     val OPERATOR: IElementType = t("OPERATOR")
@@ -71,19 +73,38 @@ object VueTokenTypes {
 /**
  * `<script>` 中按关键字高亮、而不是保留为普通标识符的单词。
  *
- * 覆盖 JavaScript 与 TypeScript 的常用关键字；`true`、`false`、`null`、`undefined` 等
- * 字面量单独作为常量处理。Vue 的模板指令（`v-if`、`@click` 等）在模板中按属性高亮。
+ * 词法分析器会读取 `<script>` 开始标签的 `lang` 属性：
+ *  * 没有 `lang`、`lang="js"`、`lang="jsx"` → 只使用 [JS_KEYWORDS]（JavaScript 高亮）；
+ *  * `lang="ts"`、`lang="tsx"` → 额外使用 [TS_KEYWORDS] 与 [TS_TYPES]（TypeScript 高亮）。
+ *
+ * 这样 `vue + js` 与 `vue + ts` 的脚本会按各自的代码方式自动着色；`true`、`false`、`null`、
+ * `undefined` 等字面量单独作为常量处理。Vue 的模板指令（`v-if`、`@click` 等）在模板中按属性高亮。
  */
 object VueKeywords {
 
-    val KEYWORDS: Set<String> = setOf(
+    /** JavaScript / ECMAScript 关键字（JS、JSX、Vue 模板表达式共用）。 */
+    val JS_KEYWORDS: Set<String> = setOf(
         "as", "async", "await", "break", "case", "catch", "class", "const", "continue",
-        "debugger", "default", "delete", "do", "else", "enum", "extends", "finally", "for",
-        "from", "function", "get", "if", "implements", "import", "in", "instanceof", "interface",
-        "let", "new", "of", "package", "private", "protected", "public", "readonly", "return",
-        "set", "static", "super", "switch", "this", "throw", "try", "type", "typeof", "var",
-        "void", "while", "with", "yield", "declare", "keyof", "namespace", "abstract",
+        "debugger", "default", "delete", "do", "else", "export", "extends", "finally", "for",
+        "from", "function", "get", "if", "import", "in", "instanceof", "let", "new", "of",
+        "return", "set", "static", "super", "switch", "this", "throw", "try", "typeof", "var",
+        "void", "while", "with", "yield",
     )
+
+    /** 仅 TypeScript 才有的关键字；在普通 `<script>` 中这些词保持标识符颜色。 */
+    val TS_KEYWORDS: Set<String> = setOf(
+        "abstract", "asserts", "declare", "enum", "implements", "infer", "interface", "is",
+        "keyof", "namespace", "out", "override", "package", "private", "protected", "public",
+        "readonly", "satisfies", "type", "unique", "using",
+    )
+
+    /** TypeScript 内建类型名；仅在 TS 脚本中按类型名着色。 */
+    val TS_TYPES: Set<String> = setOf(
+        "any", "bigint", "boolean", "never", "number", "object", "string", "symbol", "unknown",
+    )
+
+    /** 兼容旧调用：模板插值与表达式使用的 JavaScript 关键字集合。 */
+    val KEYWORDS: Set<String> = JS_KEYWORDS
 
     val CONSTANTS: Set<String> = setOf("true", "false", "null", "undefined", "NaN", "Infinity")
 }

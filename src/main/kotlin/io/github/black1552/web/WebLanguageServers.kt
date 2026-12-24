@@ -10,6 +10,8 @@ import com.redhat.devtools.lsp4ij.LanguageServerFactory
 import com.redhat.devtools.lsp4ij.LanguageServerManager
 import com.redhat.devtools.lsp4ij.ServerStatus
 import com.redhat.devtools.lsp4ij.client.LanguageClientImpl
+import com.redhat.devtools.lsp4ij.client.features.LSPClientFeatures
+import com.redhat.devtools.lsp4ij.client.features.LSPSemanticTokensFeature
 import com.redhat.devtools.lsp4ij.server.CannotStartProcessException
 import com.redhat.devtools.lsp4ij.server.OSProcessStreamConnectionProvider
 import com.redhat.devtools.lsp4ij.server.StreamConnectionProvider
@@ -53,8 +55,8 @@ const val TYPESCRIPT_LANGUAGE_SERVER_ID: String = "typescript-language-server"
  * Vue 语言服务器的 LSP4IJ 服务器 id。
  *
  * 必须与 `<server id="vue-language-server">` 以及 `VueLite` / `Vue` `languageMapping` 条目的
- * `serverId` 保持一致。该服务器是 `@vue/language-server` 2.2.10，
- * 以 `node .../@vue/language-server/bin/vue-language-server.js --stdio` 启动。
+ * `serverId` 保持一致。该服务器是 `@vue/language-server` 3.4.1（混合模式），
+ * 由 `web/vueBridge.mjs` 启动，并与装有 `@vue/typescript-plugin` 的 tsserver 桥接。
  *
  * 映射目标是现有的 Vue 语言：第三方 Vue Lite 插件的 `VueLite`
  * （在官方 Vue 插件被禁用时生效）以及 JetBrains 官方 Vue 插件的 `Vue`。
@@ -62,7 +64,7 @@ const val TYPESCRIPT_LANGUAGE_SERVER_ID: String = "typescript-language-server"
  * 因此在只安装了 Vue Lite 的 IDE 中包含 `Vue` 是安全的。
  *
  * 注意，Vue Lite 已经通过平台 LSP API（`platform.lsp.integrationProvider`）运行其内置的
- * `@vue/language-server` 2.2.10，而官方 Vue 插件也有自己的 Vue 服务。
+ * `@vue/language-server`。官方 Vue 插件也有自己的 Vue 服务。
  * 因此把这些语言映射到本服务器会为 `.vue` 文件再运行第二个 Vue 语言服务器；
  * 关于如何选择不启用这一重复实例，请参见代码片段中的注释。
  */
@@ -90,6 +92,17 @@ class VueLanguageServerFactory : LanguageServerFactory {
         VueConnectionProvider(project)
 
     override fun createLanguageClient(project: Project): LanguageClientImpl = WebLanguageClient(project)
+
+    /**
+     * Vue 服务器同时注册了 `MultiVue` 语言映射和 `*.vue` 文件名模式映射；
+     * LSP4IJ 默认会因为存在文件名模式关联而把 `augmentsSyntaxTokens` 设为 null，
+     * 导致 Volar 少发语义 token。这里显式声明我们的 Vue 语法高亮器是“基础高亮”，
+     * Volar 的语义 token 是叠加在其上的完整信息，从而确保组件/函数/变量 token 都能收到。
+     */
+    override fun createClientFeatures(): LSPClientFeatures =
+        LSPClientFeatures().setSemanticTokensFeature(object : LSPSemanticTokensFeature() {
+            override fun getAugmentsSyntaxTokens(): Boolean = true
+        })
 }
 
 /**
@@ -149,19 +162,16 @@ class TypeScriptConnectionProvider(private val project: Project) : OSProcessStre
 }
 
 /**
- * 在 Node.js 上以非混合模式启动 `@vue/language-server` 2.2.10。
+ * 通过 `web/vueBridge.mjs` 启动 `@vue/language-server` 3.4.1 的混合模式。
  *
- * 在 LSP4IJ 下运行它，有两处需要特别注意：
+ * 桥接脚本同时启动 Volar 与带 `@vue/typescript-plugin` 的 tsserver，并转发
+ * `tsserver/request` / `tsserver/response`。这样，LSP4IJ 也能获得完整能力：
+ * 组件属性与事件的类型信息、模板内补全与悬停、组件元数据、语义 token，
+ * 以及基于项目 `tsconfig.json`/`jsconfig.json` 的 TypeScript 分析。
  *
- *  1. **仅支持 2.x。** 3.x（测试过 3.4.4）会向客户端发送自定义的 `tsserver/request` 通知，
- *     VS Code 会把它转发给自己的 TypeScript 服务器；LSP4IJ 没有实现这一桥接
- *     （它会记录 "Unsupported notification method: tsserver/request"），
- *     因此文档符号之类的功能会超时。2.2.10 配合 `vue.hybridMode = false` 会自行运行 TypeScript。
- *  2. **必须提供 TypeScript tsdk。** 服务器根据 `typescript.tsdk` 初始化选项
- *     解析 `typescript.js`；查找顺序参见 [WebToolchain.findTypeScriptLib]。
- *     初始化选项通过 [StreamConnectionProvider.getInitializationOptions] 提供，
- *     LSP4IJ 会在启动进程之前调用它，
- *     也就是在发送 `initialize` 之前。
+ * 必须提供 TypeScript tsdk：桥接脚本用同一个 tsdk 启动 Volar 和 tsserver。
+ * 查找顺序参见 [WebToolchain.findTypeScriptLib]（优先项目本地 TypeScript，其次全局安装）。
+ * 初始化选项通过 [StreamConnectionProvider.getInitializationOptions] 提供。
  *
  * 项目应安装 `vue`，以获得准确的模板类型；没有它服务器仍能启动并提供符号，
  * 但模板绑定会被标注为 `any`。
@@ -171,23 +181,34 @@ class VueConnectionProvider(private val project: Project) : OSProcessStreamConne
     override fun start() {
         val node = WebToolchain.findNode()
         val vue = WebToolchain.findVueLanguageServer()
-        // 仅用于区分“未安装”和“安装了不兼容的 3.x”。
+        // 仅用于区分“未安装”和“安装了不兼容的 2.x”。
         val incompatible = if (vue == null) WebToolchain.findVueLanguageServer(allowIncompatible = true) else null
         val tsdk = WebToolchain.findTypeScriptLib(project.basePath)
-        if (node == null || vue == null || tsdk == null) {
-            throw CannotStartProcessException(missingMessage(node, vue, incompatible, tsdk))
+        val bridge = if (node != null && vue != null && tsdk != null) WebToolchain.ensureVueBridgeScript() else null
+        if (node == null || vue == null || tsdk == null || bridge == null) {
+            throw CannotStartProcessException(missingMessage(node, vue, incompatible, tsdk, bridge))
         }
 
+        val pluginProbe = WebToolchain.vueTypeScriptPluginProbeLocations(vue)
         val commandLine = GeneralCommandLine(node.toString()).apply {
+            addParameter(bridge.toString())
+            addParameter("--tsdk")
+            addParameter(tsdk.toString())
+            addParameter("--vue-server")
             addParameter(vue.script.toString())
-            addParameter("--stdio")
+            addParameter("--plugin-probe")
+            addParameter(pluginProbe)
+            project.basePath?.takeIf { it.isNotBlank() }?.let { root ->
+                addParameter("--root")
+                addParameter(root)
+            }
             withCharset(StandardCharsets.UTF_8)
         }
         project.basePath?.let { commandLine.withWorkDirectory(it) }
         commandLine.withEnvironment(WebToolchain.environment())
 
         LOG.info(
-            "Starting Vue language server ${vue.version ?: "?"} (non-hybrid, tsdk=$tsdk): " +
+            "Starting Vue language server ${vue.version ?: "?"} (hybrid via tsserver bridge, tsdk=$tsdk): " +
                 commandLine.commandLineString,
         )
         setCommandLine(commandLine)
@@ -219,29 +240,33 @@ class VueConnectionProvider(private val project: Project) : OSProcessStreamConne
         vue: WebToolchain.VueLanguageServerInfo?,
         incompatible: WebToolchain.VueLanguageServerInfo?,
         tsdk: Path?,
+        bridge: Path?,
     ): String = when {
         node == null ->
             "Node.js was not found, so the Vue language server cannot start. Install Node.js 22.22.2 or newer " +
                 "from https://nodejs.org/, restart the IDE and run " +
-                "'npm install -g @vue/language-server@2.2.10 typescript@6.0.3' (or set NODE_HOME)."
+                "'npm install -g @vue/language-server@3.4.1 typescript@5.6.3' (or set NODE_HOME)."
 
         vue == null && incompatible != null ->
-            "Found @vue/language-server ${incompatible.version ?: "3.x"} at ${incompatible.script}, but only the " +
-                "2.x line works behind LSP4IJ: 3.x expects the editor to forward tsserver/request notifications, " +
-                "which LSP4IJ does not implement. Install the tested version with " +
-                "'npm install -g @vue/language-server@2.2.10', or set ${WebToolchain.VUE_SERVER_SCRIPT_ENV} to " +
-                "a 2.x bin/vue-language-server.js entry point."
+            "Found @vue/language-server ${incompatible.version ?: "2.x"} at ${incompatible.script}, but the " +
+                "hybrid-mode bridge needs @vue/language-server@3.4.1 or newer. Install it with " +
+                "'npm install -g @vue/language-server@3.4.1', or set ${WebToolchain.VUE_SERVER_SCRIPT_ENV} to " +
+                "a 3.x bin/vue-language-server.js entry point."
 
         vue == null ->
             "The Vue language server was not found. Install it with " +
-                "'npm install -g @vue/language-server@2.2.10 typescript@6.0.3', then reopen the .vue file. " +
+                "'npm install -g @vue/language-server@3.4.1 typescript@5.6.3', then reopen the .vue file. " +
                 "If it is installed in a non-standard location, set ${WebToolchain.VUE_SERVER_SCRIPT_ENV} to its " +
-                "bin/vue-language-server.js entry point. The server must be 2.x; 3.x is not compatible with LSP4IJ."
+                "bin/vue-language-server.js entry point. The server must be 3.x; 2.x lacks the hybrid-mode bridge."
+
+        bridge == null ->
+            "The Vue bridge script could not be extracted from the plugin. Check the IDE log for details and " +
+                "restart the IDE."
 
         else ->
             "TypeScript was not found, and the Vue language server needs it as its TypeScript service (tsdk). " +
-                "Install it with 'npm install -g typescript@6.0.3', or set ${WebToolchain.VUE_TSDK_ENV} to the " +
-                ".../typescript/lib directory."
+                "Install it in the project (npm install -D typescript) or globally with " +
+                "'npm install -g typescript@6.0.3', or set ${WebToolchain.VUE_TSDK_ENV} to the .../typescript/lib directory."
     }
 
     private companion object {
@@ -250,11 +275,11 @@ class VueConnectionProvider(private val project: Project) : OSProcessStreamConne
 }
 
 /**
- * 2.2.10 版 Vue 语言服务器的 JSON-RPC 初始化选项。
+ * Volar 3.4.1 混合模式服务器的 JSON-RPC 初始化选项。
  *
- * `vue.hybridMode = false` 使服务器能够自包含运行：在混合模式下它会等待编辑器响应
- * `tsserver/request`，而 LSP4IJ 永远不会响应。`typescript.tsdk` 指向 TypeScript 的 `lib` 目录；
- * 服务器会从那里加载 `typescript.js`。
+ * `vue.hybridMode = true` 表示使用混合模式：由 `web/vueBridge.mjs` 把 `tsserver/request`
+ * 转发给带 `@vue/typescript-plugin` 的 tsserver。`typescript.tsdk` 指向 TypeScript 的
+ * `lib` 目录；服务器与桥接脚本都从那里加载/启动 TypeScript。
  */
 object WebVueConfiguration {
 
@@ -265,7 +290,7 @@ object WebVueConfiguration {
         )
         add(
             "vue",
-            JsonObject().apply { addProperty("hybridMode", false) },
+            JsonObject().apply { addProperty("hybridMode", true) },
         )
     }
 }
@@ -286,6 +311,8 @@ class WebLanguageClient(project: Project) : LanguageClientImpl(project) {
         if (serverStatus == ServerStatus.started) {
             triggerChangeConfiguration()
         }
+        // 启动/停止/异常后刷新状态栏上的“当前文件上运行的语言服务”。
+        WebServiceEvents.fire(project)
     }
 }
 

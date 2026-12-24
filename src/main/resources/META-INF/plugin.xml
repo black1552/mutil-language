@@ -32,9 +32,17 @@
             <li><b>Vue</b> - built-in Vue single-file component support: <code>.vue</code> file type, syntax
                 highlighting for template/script/style, comments, braces and a colour settings page,
                 plus code intelligence through <a href="https://github.com/vuejs/language-tools">Vue
-                language server</a> (Volar) 2.2.10. No separate Vue plugin is required. If the
-                official Vue plugin or the third-party Vue Lite plugin is also enabled, disable it
-                (or one of the Vue servers) to avoid duplicate <code>.vue</code> handling.</li>
+                language server</a> (Volar) <b>3.4.1 in hybrid mode</b>, bridged to a tsserver with
+                <code>@vue/typescript-plugin</code> by the plugin's own Node bridge. Vue script code
+                automatically follows JavaScript or TypeScript (from the <code>&lt;script lang&gt;</code>
+                attribute); imported functions, constants, components and types are coloured by their
+                declaration kind, Vue components are recognised in templates, template attribute
+                expressions use the same semantic colours, and simple references to functions,
+                variables or constants that are not imported/declared in the Vue file are reported as
+                warnings. The status bar shows the running services (e.g. <code>Vue 3.4.1 + TS 5.6.3</code>).
+                No separate Vue plugin is required. If the official Vue plugin or the third-party
+                Vue Lite plugin is also enabled, disable it (or one of the Vue servers) to avoid
+                duplicate <code>.vue</code> handling.</li>
         </ul>
 
         <h3>Code intelligence</h3>
@@ -63,7 +71,8 @@
             <li>JavaScript / TypeScript:
                 <code>npm install -g typescript@6.0.3 typescript-language-server@6.1.0</code>.
                 The IDE's JavaScript plugin must be available for the languages to exist.</li>
-            <li>Vue: Node.js and <code>npm install -g @vue/language-server@2.2.10 typescript@6.0.3</code>.
+            <li>Vue: Node.js and <code>npm install -g @vue/language-server@3.4.1 typescript@6.0.3</code>
+                (a project-local <code>node_modules/typescript</code> is preferred when present).
                 The plugin provides the Vue language and <code>.vue</code> file type itself; no
                 separate Vue plugin is required. If the official Vue plugin or Vue Lite is also
                 installed, disable it (or one of the Vue servers) to avoid duplicates.</li>
@@ -390,11 +399,19 @@
     <annotator language="PHP" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
     <annotator language="MultiPython" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
     <annotator language="Lua" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
-    <annotator language="MultiVue" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
+        <annotator language="MultiVue" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
+        <!-- 导入名按目标声明种类着色（函数蓝、变量/常量紫、组件青绿），与 Volar 语义 token 一致 -->
+        <annotator language="MultiVue" implementationClass="io.github.black1552.vue.semantic.VueImportColorAnnotator"/>
+        <!-- 模板属性/插值里未导入、未声明的简单函数/变量/常量引用给出警告 -->
+        <annotator language="MultiVue" implementationClass="io.github.black1552.vue.semantic.VueUnresolvedReferenceAnnotator"/>
     <annotator language="JavaScript" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
     <annotator language="ECMAScript 6" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
     <annotator language="TypeScript" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
     <annotator language="TypeScript JSX" implementationClass="io.github.black1552.rainbow.RainbowBracketsAnnotator"/>
+    <!-- 状态栏“当前文件上运行的语言服务”提示（Vue/TS 版本与启动状态，点击查看列表） -->
+    <statusBarWidgetFactory
+            id="io.github.black1552.web.languageServices"
+            implementation="io.github.black1552.web.WebLanguageStatusBarWidgetFactory"/>
     <editorNotificationProvider
             implementation="io.github.black1552.web.WebSetupNotificationProvider"/>
     <!-- Go/PHP 声明上方可点击的用法计数；使用稳定的 InlayModel API（不依赖实验性的 inlay hints API） -->
@@ -436,6 +453,10 @@
         <semanticTokensColorsProvider
                 serverId="php-language-server"
                 class="io.github.black1552.lang.integration.FunctionDeclarationColorsProvider"/>
+        <!-- Vue 语义 token 配色：组件、函数、变量/常量、类型等 -->
+        <semanticTokensColorsProvider
+                serverId="vue-language-server"
+                class="io.github.black1552.vue.VueSemanticTokensColorsProvider"/>
 <server
             id="python-language-server"
             name="Python Language Server"
@@ -478,15 +499,18 @@
             name="Vue Language Server"
             factoryClass="io.github.black1552.web.VueLanguageServerFactory">
         <description><![CDATA[
-            The <a href="https://github.com/vuejs/language-tools">Vue language server</a> 2.2.10 started by the
-            Multi Language plugin for the IDE's existing Vue languages, in non-hybrid mode with the globally
-            installed TypeScript as its tsdk. Install it with
-            <code>npm install -g @vue/language-server@2.2.10 typescript@6.0.3</code>. The 3.x line (tested
-            3.4.4) expects a tsserver request bridge that LSP4IJ's plain LSP client does not provide.
-            This server is mapped by the *.vue file name pattern and the plugin's own MultiVue language;
-            the Vue language and .vue file type are provided by this plugin, so no separate Vue plugin is
-            required. If the official Vue plugin or Vue Lite is also enabled, disable it (or one of the
-            Vue servers) to avoid duplicate .vue handling.
+            The <a href="https://github.com/vuejs/language-tools">Vue language server</a> 3.4.1 started by the
+            Multi Language plugin in <b>hybrid mode</b> through its own Node bridge (<code>web/vueBridge.mjs</code>).
+            The bridge also runs a tsserver with <code>@vue/typescript-plugin</code> and forwards the custom
+            <code>tsserver/request</code> / <code>tsserver/response</code> messages that Volar 3.x needs; this is
+            why the server works through LSP4IJ without a separate Vue plugin. Install it with
+            <code>npm install -g @vue/language-server@3.4.1 typescript@6.0.3</code>; a project-local
+            <code>node_modules/typescript</code> is preferred automatically as the tsdk/tsserver runtime.
+            Volar reads the project's <code>tsconfig.json</code> (or <code>jsconfig.json</code>). This server is
+            mapped by the *.vue file name pattern and the plugin's own MultiVue language; the Vue language and
+            .vue file type are provided by this plugin, so no separate Vue plugin is required. If the official
+            Vue plugin or Vue Lite is also enabled, disable it (or one of the Vue servers) to avoid duplicate
+            .vue handling.
         ]]></description>
     </server>
 

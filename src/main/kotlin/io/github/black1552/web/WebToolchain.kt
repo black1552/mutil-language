@@ -1,6 +1,7 @@
 package io.github.black1552.web
 
 import com.intellij.execution.configurations.GeneralCommandLine
+import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.util.SystemInfo
 import java.io.File
@@ -37,6 +38,7 @@ object WebToolchain {
     private const val TYPESCRIPT_LANGUAGE_SERVER = "typescript-language-server"
     private const val VUE_LANGUAGE_SERVER = "vue-language-server"
     private const val VUE_PACKAGE = "@vue/language-server"
+    private const val VUE_TYPESCRIPT_PLUGIN = "@vue/typescript-plugin"
 
     /**
      * `typescript-language-server/lib/cli.mjs` 的完整路径（旧版本为 `lib/cli.js`）。
@@ -47,8 +49,7 @@ object WebToolchain {
     /**
      * `@vue/language-server/bin/vue-language-server.js` 的完整路径。
      *
-     * 只接受 2.x 系列服务器：3.x 要求客户端把自定义的 `tsserver/request` 通知转发给 TypeScript
-     * 服务器，而 LSP4IJ 没有实现这一点。
+     * 使用 3.4.1 的混合模式，由插件自带的 `web/vueBridge.mjs` 桥接 Volar 与 tsserver。
      * 参见 [VueLanguageServerInfo] 和 [findVueLanguageServer]。
      */
     const val VUE_SERVER_SCRIPT_ENV: String = "VUE_LANGUAGE_SERVER_SCRIPT"
@@ -65,20 +66,20 @@ object WebToolchain {
     /**
      * 查找到的 `@vue/language-server` 入口点及其 `package.json` 中的版本。
      *
-     * 2.2.10 版是经过 LSP4IJ 验证的系列：
-     * 在给定 `typescript.tsdk` 时，它以“非混合”模式（`vue.hybridMode = false`）运行自己的 TypeScript 服务。
-     * 3.x 版（测试过 3.4.4）要求编辑器把 `tsserver/request` 通知转发给 tsserver
-     * （VS Code 客户端就是这样做的）；LSP4IJ 不会转发，
-     * 因此文档符号之类的请求会超时。未知版本会被默认视为可用，
+     * 3.x 版（已验证 3.4.1）使用混合模式：它通过自定义 `tsserver/request` 通知，
+     * 把 `_vue:projectInfo`、`_vue:getComponentMeta` 等命令交给带 `@vue/typescript-plugin`
+     * 的 tsserver。LSP4IJ 本身不会转发这些通知，所以本插件提供
+     * `web/vueBridge.mjs`：它同时启动 Volar 与 tsserver，并完成双向转发。
+     * 2.x 不支持这条桥接协议，因此不再作为可选版本。未知版本会被默认视为可用，
      * 以免仅因缺少 `package.json` 就拒绝自定义的覆盖配置。
      */
     data class VueLanguageServerInfo(val script: Path, val version: String?) {
 
-        /** 仅当已知安装的是 3.x 或更高版本（在 LSP4IJ 下无法工作）时才为 `false`。 */
+        /** 仅当已知安装的是 2.x 或更旧版本（缺少混合模式桥接协议）时才为 `false`。 */
         val isCompatible: Boolean
             get() {
                 val major = version?.substringBefore('.')?.toIntOrNull() ?: return true
-                return major == 2
+                return major >= 3
             }
     }
 
@@ -127,11 +128,10 @@ object WebToolchain {
     }
 
     /**
-     * Vue 语言服务器的入口脚本，优先返回兼容的 2.x 版本。
+     * Vue 语言服务器的入口脚本，优先返回兼容的 3.x 版本。
      *
-     * @param allowIncompatible 为 `true` 时，即使找到的 3.x 安装无法通过 LSP4IJ 驱动，
-     *   也会返回它。连接提供器仅用它来说明问题所在，
-     *   而不是报告服务器缺失。
+     * @param allowIncompatible 为 `true` 时，即使只找到旧的 2.x 安装，也会返回它。
+     *   连接提供器仅用它来说明问题所在，而不是报告服务器缺失。
      */
     fun findVueLanguageServer(allowIncompatible: Boolean = false): VueLanguageServerInfo? {
         System.getenv(VUE_SERVER_SCRIPT_ENV)?.takeIf { it.isNotBlank() }?.let { override ->
@@ -144,7 +144,10 @@ object WebToolchain {
                     LOG.info("Using $VUE_SERVER_SCRIPT_ENV: ${info.script} (${info.version ?: "unknown version"})")
                     return info
                 }
-                LOG.warn("$VUE_SERVER_SCRIPT_ENV points at @vue/language-server ${info.version}; only 2.x works through LSP4IJ")
+                LOG.warn(
+                    "$VUE_SERVER_SCRIPT_ENV points at @vue/language-server ${info.version}; " +
+                        "the hybrid-mode bridge needs @vue/language-server@3.4.1 or newer",
+                )
                 return if (allowIncompatible) info else null
             }
         }
@@ -166,8 +169,8 @@ object WebToolchain {
         }
         val incompatible = found.firstOrNull() ?: return null
         LOG.warn(
-            "Found @vue/language-server ${incompatible.version ?: "?"} at ${incompatible.script}, but only the 2.x line " +
-                "can be driven by LSP4IJ; install @vue/language-server@2.2.10.",
+            "Found @vue/language-server ${incompatible.version ?: "?"} at ${incompatible.script}, but the hybrid-mode " +
+                "bridge needs @vue/language-server@3.4.1 or newer; install @vue/language-server@3.4.1.",
         )
         return if (allowIncompatible) incompatible else null
     }
@@ -175,11 +178,11 @@ object WebToolchain {
     /**
      * 作为 `typescript.tsdk` 交给 Vue 服务器的 TypeScript `lib` 目录。
      *
-     * 优先使用全局安装的 TypeScript，因为本插件的安装器会把它放在服务器旁边，
-     * 且这一组合经过验证。当只有项目里有 TypeScript 时，
-     * 回退到项目本地的 `node_modules/typescript/lib`。
-     * TypeScript 7 原生包不提供 `typescript.js`/`tsserver.js`，因此会被跳过，
-     * 而不会交给需要 JavaScript 编译器 API 的 2.x Vue 服务器。
+     * 优先使用**项目本地**的 `node_modules/typescript/lib`：Volar 3.4.1 会读取项目的
+     * `tsconfig.json`/`jsconfig.json`，使用与项目相同的 TypeScript 版本（例如 WebStorm 那样
+     * 显示 “Vue 3.4.1 + TypeScript 5.6.3”）可以避免版本差异造成的模板类型误判。
+     * 项目没有安装 TypeScript 时，回退到全局安装的 TypeScript（安装器会安装它）。
+     * TypeScript 7 原生包不提供 `typescript.js`/`tsserver.js`，因此会被跳过。
      */
     fun findTypeScriptLib(projectBasePath: String?): Path? {
         for (name in listOf(VUE_TSDK_ENV, TYPESCRIPT_TSDK_ENV)) {
@@ -193,14 +196,6 @@ object WebToolchain {
             }
         }
 
-        for (root in npmGlobalNodeModulesRoots()) {
-            val candidate = root.resolve(TYPESCRIPT_PACKAGE).resolve("lib")
-            if (isTypeScriptLib(candidate)) {
-                LOG.info("Found TypeScript lib: $candidate")
-                return candidate
-            }
-        }
-
         projectBasePath?.takeIf { it.isNotBlank() }?.let { base ->
             val candidate = Paths.get(base, "node_modules", TYPESCRIPT_PACKAGE, "lib")
             if (isTypeScriptLib(candidate)) {
@@ -208,7 +203,67 @@ object WebToolchain {
                 return candidate
             }
         }
+
+        for (root in npmGlobalNodeModulesRoots()) {
+            val candidate = root.resolve(TYPESCRIPT_PACKAGE).resolve("lib")
+            if (isTypeScriptLib(candidate)) {
+                LOG.info("Found TypeScript lib: $candidate")
+                return candidate
+            }
+        }
         return null
+    }
+
+    /**
+     * 供 tsserver `--pluginProbeLocations` 使用的候选目录，多个目录用逗号分隔。
+     *
+     * `@vue/typescript-plugin` 通常作为 `@vue/language-server` 的依赖嵌套安装在其
+     * `node_modules` 中。把包目录本身、它的 `node_modules` 以及全局安装位置都列出来，
+     * 可以让自定义 `VUE_LANGUAGE_SERVER_SCRIPT` 覆盖和常规全局安装都能找到插件。
+     */
+    fun vueTypeScriptPluginProbeLocations(vue: VueLanguageServerInfo): String {
+        val locations = LinkedHashSet<Path>()
+        vue.script.parent?.parent?.let { packageDir ->
+            locations.add(packageDir)
+            locations.add(packageDir.resolve("node_modules"))
+        }
+        for (root in npmGlobalNodeModulesRoots()) {
+            val packageDir = root.resolve(VUE_PACKAGE)
+            if (Files.isDirectory(packageDir)) {
+                locations.add(packageDir)
+                locations.add(packageDir.resolve("node_modules"))
+            }
+        }
+        // 如果覆盖配置指向了单独的入口脚本，同时尝试直接解析全局插件包。
+        for (root in npmGlobalNodeModulesRoots()) {
+            val pluginDir = root.resolve(VUE_TYPESCRIPT_PLUGIN)
+            if (Files.isDirectory(pluginDir)) locations.add(pluginDir)
+        }
+        return locations.joinToString(",")
+    }
+
+    /**
+     * 把插件 jar 中的 `web/vueBridge.mjs` 释放到 IDE 系统目录并返回其真实文件路径。
+     *
+     * Node.js 无法直接执行 jar 内的资源，所以需要在运行时写入磁盘；文件内容相同则复用，
+     * 升级插件后自动覆盖为最新版本。
+     */
+    fun ensureVueBridgeScript(): Path? {
+        val bytes = WebToolchain::class.java.getResourceAsStream("/web/vueBridge.mjs")?.use { it.readBytes() }
+        if (bytes == null) {
+            LOG.warn("The Vue bridge script /web/vueBridge.mjs is missing from the plugin jar")
+            return null
+        }
+        val target = Paths.get(PathManager.getSystemPath(), "multi-language", "web", "vueBridge.mjs")
+        return runCatching {
+            Files.createDirectories(target.parent)
+            if (!Files.isRegularFile(target) || !Files.readAllBytes(target).contentEquals(bytes)) {
+                Files.write(target, bytes)
+            }
+            target
+        }.onFailure {
+            LOG.warn("Could not extract the Vue bridge script to $target: ${it.message}")
+        }.getOrNull()
     }
 
     /**
@@ -263,6 +318,12 @@ object WebToolchain {
         val text = Files.readString(packageJson)
         Regex("\"version\"\\s*:\\s*\"([^\"]+)\"").find(text)?.groupValues?.getOrNull(1)
     }.onFailure { LOG.warn("Could not read the version from $packageJson: ${it.message}") }.getOrNull()
+
+    /** 读取入口脚本所属 npm 包的版本（`<package>/package.json`），用于状态栏显示。 */
+    fun versionOfScript(script: Path): String? = script.parent?.parent?.let { readVersion(it.resolve("package.json")) }
+
+    /** 读取 TypeScript `lib` 目录所属 `typescript` 包的版本。 */
+    fun typeScriptVersion(lib: Path): String? = readVersion(lib.parent.resolve("package.json"))
 
     private fun isTypeScriptLib(lib: Path): Boolean =
         Files.isRegularFile(lib.resolve("typescript.js")) && Files.isRegularFile(lib.resolve("tsserver.js"))

@@ -63,6 +63,25 @@ object VueColors {
     val BAD_CHARACTER: TextAttributesKey =
         TextAttributesKey.createTextAttributesKey("MULTI_VUE_BAD_CHARACTER", HighlighterColors.BAD_CHARACTER)
 
+    // ---------------------------------------------------------------------------------------------
+    // 语义配色键（Volar 语义 token 与导入名注解器共用，保证同一类符号颜色一致）
+    //
+    //  * 函数/方法 → 主题里的函数蓝（与 JS/TS 的函数名一致）；
+    //  * 变量/常量 → 主题里的常量紫（斜体），与 WebStorm 中导入的 const（例如 Pinia 的
+    //    useUserStore）一致；Volar 的 variable token 与导入名注解器都使用这个键；
+    //  * 组件 → 自定义的组件青绿色（回退到主题的 NUMBER 青绿），与原生 HTML 标签区分；
+    //  * 属性/类型 → 属性紫、类型青绿。
+    // 用户可以在配色设置页（Vue 分组）单独覆盖这些键；浅色/深色主题会自动跟随回退色。
+    // ---------------------------------------------------------------------------------------------
+    val FUNCTION = key("MULTI_VUE_FUNCTION", DefaultLanguageHighlighterColors.FUNCTION_CALL)
+    val METHOD = key("MULTI_VUE_METHOD", DefaultLanguageHighlighterColors.INSTANCE_METHOD)
+    val VARIABLE = key("MULTI_VUE_VARIABLE", DefaultLanguageHighlighterColors.CONSTANT)
+    val PARAMETER = key("MULTI_VUE_PARAMETER", DefaultLanguageHighlighterColors.PARAMETER)
+    val PROPERTY = key("MULTI_VUE_PROPERTY", DefaultLanguageHighlighterColors.INSTANCE_FIELD)
+    val COMPONENT = key("MULTI_VUE_COMPONENT", DefaultLanguageHighlighterColors.NUMBER)
+    val TYPE = key("MULTI_VUE_TYPE", DefaultLanguageHighlighterColors.NUMBER)
+    val ENUM_MEMBER = key("MULTI_VUE_ENUM_MEMBER", DefaultLanguageHighlighterColors.CONSTANT)
+
     private const val XML_COLORS_CLASS: String = "com.intellij.openapi.editor.XmlHighlighterColors"
 }
 
@@ -83,6 +102,7 @@ class VueSyntaxHighlighter : SyntaxHighlighterBase() {
             VueTokenTypes.STRING -> VueColors.STRING
             VueTokenTypes.NUMBER -> VueColors.NUMBER
             VueTokenTypes.IDENTIFIER -> VueColors.IDENTIFIER
+            VueTokenTypes.TYPE_NAME -> VueColors.TYPE
             VueTokenTypes.LINE_COMMENT -> VueColors.LINE_COMMENT
             VueTokenTypes.BLOCK_COMMENT -> VueColors.BLOCK_COMMENT
             VueTokenTypes.HTML_COMMENT -> VueColors.HTML_COMMENT

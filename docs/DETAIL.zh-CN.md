@@ -15,7 +15,7 @@ Multi Language 为 **Go**、**PHP**、**Python** 和 **Lua** 提供真正的语�
 | Python | `Multi Language`（`MultiPython`，显示为 **Python (Multi Language)**） | basedpyright / pyright |
 | Lua | `Multi Language`（`Lua`） | LuaLS（`lua-language-server`） |
 | JavaScript / TypeScript | IDE 的 JavaScript 插件（`JavaScript`、`ECMAScript 6`、`TypeScript`、`TypeScript JSX`） | typescript-language-server |
-| Vue | `Multi Language`（`MultiVue`；`.vue` 文件类型） | Vue language server 2.2.10 |
+| Vue | `Multi Language`（`MultiVue`；`.vue` 文件类型） | Vue language server 3.4.1（混合模式桥接） |
 
 ## 语言支持
 
@@ -50,13 +50,26 @@ IDE 现有 JavaScript 插件的语言会映射到 [typescript-language-server](h
 
 除了 `JavaScript` 之外还映射 `ECMAScript 6`，是因为普通的 `.js`/`.jsx` 文件报告的基础语言是 `ECMAScript 6`；只映射 `JavaScript` 会漏掉它们。`Flow JS` 不做映射（Flow 不是 TypeScript）。需要安装 JavaScript 插件；该服务是在 JavaScript 插件自身 TypeScript 服务之上的附加服务，因此两者都可能提供补全/诊断。如果不希望出现重复项，请在 **Settings | Languages & Frameworks | Language Servers** 中禁用 `TypeScript/JavaScript Language Server`。
 
-### 通过 Vue language server 2.2.10 支持 Vue
+### 通过 Vue language server 3.4.1（混合模式桥接）支持 Vue
 
-`.vue` 文件由本插件自带的语言与文件类型拥有：`MultiVue`，显示为 **Vue (Multi Language)**，并带有自己的词法/高亮器（覆盖模板、`<script>`（JS/TS）与 `<style>`（CSS）段）、注释器、括号匹配器、配色设置页和图标。模板标签名、属性名与属性值沿用 IDE 的 HTML/JSX `XML_TAG_NAME` / `XML_ATTRIBUTE_NAME` / `XML_ATTRIBUTE_VALUE` 配色，所以 Vue 的 `<div class="...">` 与 JSX 中的 `div` 颜色一致。[@vue/language-server](https://github.com/vuejs/language-tools) 2.2.10（`vue-language-server --stdio`）通过 LSP 提供补全、诊断、悬停和导航；它会与 TypeScript 语言服务一起启动（JS 与 TS 共用一个 `typescript-language-server`），以非混合模式运行，使用全局 TypeScript `tsdk`，并设置 `vue.hybridMode = false`。固定并测试 2.2.10 版本，是因为 3.x 系列需要 `tsserver/request` 桥接，而 LSP4IJ 的普通 LSP 客户端并不提供这一能力。
+`.vue` 文件由本插件自带的语言与文件类型拥有：`MultiVue`，显示为 **Vue (Multi Language)**，并带有自己的词法/高亮器（覆盖模板、`<script>`（JS/TS）与 `<style>`（CSS）段）、注释器、括号匹配器、配色设置页和图标。模板标签名、属性名与属性值沿用 IDE 的 HTML/JSX `XML_TAG_NAME` / `XML_ATTRIBUTE_NAME` / `XML_ATTRIBUTE_VALUE` 配色，所以 Vue 的 `<div class="...">` 与 JSX 中的 `div` 颜色一致。
+
+[@vue/language-server](https://github.com/vuejs/language-tools) **3.4.1** 由插件自带的 Node 桥接脚本（`src/main/resources/web/vueBridge.mjs`，运行时释放到 IDE 系统目录）以**混合模式**启动。Volar 3.x 自己不运行 TypeScript：它发送自定义的 `tsserver/request` 通知（`_vue:projectInfo`、`_vue:getComponentMeta`、`_vue:encodedSemanticClassifications-full` 等），要求编辑器转发给加载了 `@vue/typescript-plugin` 的 tsserver。桥接脚本同时启动这两个进程，在 LSP4IJ 与 Volar 之间转发 LSP，把 `tsserver/request` 转给 tsserver 并把 `tsserver/response` 送回 Volar，同时转发 `didOpen` / `didChange` / `didClose`，让未保存的 Vue 编辑内容也参与分析。LSP4IJ 本身无需改动，也不使用任何实验性平台 API。
+
+**优先使用项目本地 TypeScript**（`node_modules/typescript/lib`）作为 `tsdk` 与 tsserver 运行时；项目没有安装时回退到全局 `typescript`。Volar 通过 tsserver 的项目信息读取 `tsconfig.json`（JS 项目为 `jsconfig.json`）。Volar 与 TypeScript 语言服务一起启动（JS 与 TS 共用一个 `typescript-language-server`）。安装命令：`npm install -g @vue/language-server@3.4.1 typescript@6.0.3`；`@vue/typescript-plugin` 作为 `@vue/language-server` 的依赖一并安装。
 
 **无需额外的 Vue 插件。** 由于语言 id 是 `MultiVue`（不是官方的 `Vue` / `VueLite`），本插件无需官方 Vue 插件或 Vue Lite 即可工作。如果同时启用了它们，请停用（或停用其中一个 Vue 服务器），以免 `.vue` 文件类型和 Volar 诊断重复。服务器既映射到 `MultiVue`，也按 `*.vue` 文件名模式映射。
 
-如果你之前添加过 Vue 的 LSP4IJ 模板服务器（一个用户自定义的 "Vue.js Language Server"，映射 `*.vue`，通常安装的是 `@vue/language-server` 3.x），请在 **Settings | Languages & Frameworks | Language Servers** 中将其禁用：3.x 只会记录 `Unsupported notification method: tsserver/request`，并且可能干扰 Vue 功能。
+#### 语义配色与模板引用检查
+
+* **脚本模式跟随文件**：`<script>` / `lang="js"` / `lang="jsx"` 只使用 JavaScript 关键字；`lang="ts"` / `lang="tsx"` 额外高亮 TypeScript 关键字（`type`、`interface`、`enum`、`declare`、`readonly` 等）与内建类型名。
+* **Volar 语义 token** 由 `VueSemanticTokensColorsProvider` 映射：`component` → 组件青绿，`function`/`method` → 主题函数蓝，`variable` → 常量紫斜体，`property` → 紫色，类型（`class`/`interface`/`enum`/`type`/`typeParameter`/`namespace`）→ 青绿，`parameter`/`enumMember` → 对应主题色。模板里使用的 Vue 组件（`<ElConfigProvider>`、`<RouterView>`、导入的 `.vue` 组件）由 Volar 动态识别，颜色与原生 HTML 标签不同。
+* **导入名** 由 `VueImportColorAnnotator` 着色（TypeScript/Volar 语义 token 不覆盖 import 声明本身）。它会解析相对导入（含 `@/` → `src/`）、`export * from` / `export { … } from` 再导出与包入口，区分 `function`（蓝）、`const` / Pinia store 常量（紫斜体，如 `useUserStore`）、箭头函数常量（蓝）、组件（`.vue`、图标包、被用作标签的组件）与类型；无法解析的第三方名称按名称启发式推断。它与语义 token 提供器使用**同一组颜色键**，所以 import ↔ 声明 ↔ 模板使用处颜色一致。
+* **模板属性**：绑定属性与插值里的导入/本地标识符（`:locale="locales[language]"`、`@click="syncMemberPermissions"`、`{{ dimension.label }}`）采用与声明相同的语义颜色。
+* **未解析引用警告**：`VueUnresolvedReferenceAnnotator` 对绑定属性（`:`、`@`、`v-bind`、`v-on`、`v-if`、`v-show`、`v-model`、`v-html`、`v-text`、`v-memo`）和插值中的**简单标识符 / 成员路径**检查：如果它既没有 import，也没有在 `<script setup>` 中声明，就给出警告。内联 `defineProps<{…}>` 属性、`v-for` 别名、`v-slot` 别名、`defineModel` 变量与常见全局对象会被识别为已解析。该检查刻意保守：`defineProps<外部类型>()` / 运行时对象 props 的文件、Options API 文件以及复杂表达式（运算符、调用、三元、对象字面量等）会被跳过，以免误报。
+* **状态栏**：`WebLanguageStatusBarWidgetFactory` 为 Vue 文件显示 `Vue 3.4.1 + TS 5.6.3` 这样的指示（JS/TS 文件显示 TypeScript 服务）。点击后弹出“当前文件上运行的语言服务”，运行中的 TypeScript 语言服务也会列出。
+
+如果你之前添加过 Vue 的 LSP4IJ 模板服务器（一个用户自定义的 "Vue.js Language Server"，映射 `*.vue`），请在 **Settings | Languages & Frameworks | Language Servers** 中禁用；使用桥接的是本插件自己的 `vue-language-server` 条目。
 
 ## 功能特性
 
@@ -75,7 +88,7 @@ IDE 现有 JavaScript 插件的语言会映射到 [typescript-language-server](h
 * **Python**：Node.js + `npm install -g basedpyright`（或 `npm install -g pyright`）。
 * **Lua**：来自 [LuaLS releases](https://github.com/LuaLS/lua-language-server/releases) 的 `lua-language-server`，位于 `PATH`、`%LOCALAPPDATA%\Programs\lua-language-server` 下，或通过 `LUA_LANGUAGE_SERVER` 指定。
 * **JavaScript / TypeScript**：`npm install -g typescript@6.0.3 typescript-language-server@6.1.0` 以及 IDE 的 JavaScript 插件。
-* **Vue**：Node.js 与 `npm install -g @vue/language-server@2.2.10 typescript@6.0.3`。Vue 语言与 `.vue` 文件类型内置于本插件，无需单独安装 Vue 插件。如果同时安装了官方 Vue 插件或 Vue Lite，请停用它（或停用其中一个 Vue 服务器）以免重复。
+* **Vue**：Node.js 22.22.2+ 与 `npm install -g @vue/language-server@3.4.1 typescript@6.0.3`（项目本地 `node_modules/typescript` 会自动优先使用）。Vue 语言与 `.vue` 文件类型内置于本插件，无需单独安装 Vue 插件。如果同时安装了官方 Vue 插件或 Vue Lite，请停用它（或停用其中一个 Vue 服务器）以免重复。
 * **LSP4IJ**（来自 JetBrains Marketplace）。
 * 任意 build 251（2025.1）及以上的基于 IntelliJ 的 IDE。
 
@@ -86,7 +99,7 @@ IDE 现有 JavaScript 插件的语言会映射到 [typescript-language-server](h
 * **Python 语言名为 "Python (Multi Language)"。**这样可以与官方 Python 插件共存；在 PyCharm 中，`.py` 文件使用原生 Python 支持。
 * **应停用其他 Vue 插件。**本插件的 Vue 支持使用自己的 `MultiVue` 语言与 `*.vue` 映射；如果同时启用了官方 Vue 插件或 Vue Lite，请停用它们（或停用其中一个 Vue 服务器），以免文件类型与诊断重复。
 * **JS/TS 服务是附加的。**JavaScript 插件自带的 TypeScript 服务可能同时运行，因此可能出现重复的诊断/补全。如果不希望如此，请在 LSP4IJ 中禁用其中一个服务器。
-* **Vue 服务器版本：**仅支持 2.2.10；3.x 需要 tsserver 桥接，而 LSP4IJ 的普通 LSP 客户端不提供该能力。
+* **Vue 服务器版本：**仅支持 3.4.1（混合模式），由插件内置 Node 桥接驱动；2.x 缺少桥接使用的 `tsserver/request` 混合协议，因此不再支持。
 * **只有 Go/PHP 有用法计数提示**；其他语言不显示。
 * JavaScript/TypeScript 需要 IDE 的 JavaScript 插件；Vue（包括 `.vue` 文件类型与基础高亮）由本插件自带。
 

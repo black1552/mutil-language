@@ -24,9 +24,10 @@ private const val NOTIFICATION_GROUP = "Multi Language"
  *
  *  * `typescript-language-server` 6.1.0 搭配 TypeScript 6.0.3，是其 README 要求的组合
  *    （`npm install -g typescript-language-server typescript@6`；Node.js >= 22.22.2）。
- *  * `@vue/language-server` 2.2.10 是 2.x 系列的最后一个版本，也是 Vue Lite 内置的版本。
- *    3.x 要求客户端提供 `tsserver/request` 桥接，而 LSP4IJ 并不提供；参见 [VueLanguageServerInfo]。
- *    TypeScript 包会与它一起安装，作为 tsdk。
+ *  * `@vue/language-server` 3.4.1 使用混合模式；本插件的 `web/vueBridge.mjs` 负责与
+ *    `@vue/typescript-plugin` + tsserver 的桥接（参见 [VueLanguageServerInfo]）。
+ *    3.4.1 依赖包内自带 `@vue/typescript-plugin`，无需单独安装；
+ *    TypeScript 包会与它一起安装，作为没有项目本地 TypeScript 时的 tsdk。
  */
 enum class WebServerKind(
     val serverId: String,
@@ -44,8 +45,8 @@ enum class WebServerKind(
     VUE(
         VUE_LANGUAGE_SERVER_ID,
         "Vue language server",
-        listOf("@vue/language-server@2.2.10", "typescript@6.0.3"),
-        "npm install -g @vue/language-server@2.2.10 typescript@6.0.3",
+        listOf("@vue/language-server@3.4.1", "typescript@6.0.3"),
+        "npm install -g @vue/language-server@3.4.1 typescript@6.0.3",
     );
 
     /** 当前是否能通过 [WebToolchain] 找到此类型对应的服务器。 */

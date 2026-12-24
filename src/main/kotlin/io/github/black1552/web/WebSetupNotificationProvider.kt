@@ -84,8 +84,8 @@ class WebSetupNotificationProvider : EditorNotificationProvider {
                     "Node.js was not found. Multi Language's Vue language server needs Node.js 22.22.2 or newer."
 
                 incompatible != null ->
-                    "@vue/language-server ${incompatible.version ?: "3.x"} is not compatible with LSP4IJ. " +
-                        "Multi Language needs the 2.2.10 server."
+                    "@vue/language-server ${incompatible.version ?: "2.x"} is too old for the hybrid-mode bridge. " +
+                        "Multi Language needs the 3.4.1 server."
 
                 vue == null ->
                     "Multi Language's Vue language server is not installed."

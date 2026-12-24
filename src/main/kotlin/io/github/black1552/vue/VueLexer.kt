@@ -36,7 +36,7 @@ class VueLexer : LexerBase() {
         this.startOffset = startOffset
         this.endOffset = endOffset
         this.offset = startOffset
-        this.state = if (initialState in STATE_TEMPLATE..STATE_INTERPOLATION) initialState else STATE_TEMPLATE
+        this.state = if (initialState in STATE_TEMPLATE..STATE_SCRIPT_TS) initialState else STATE_TEMPLATE
         this.tagName = null
         advance()
     }
@@ -61,7 +61,7 @@ class VueLexer : LexerBase() {
             return
         }
         when (state) {
-            STATE_SCRIPT -> advanceScript()
+            STATE_SCRIPT, STATE_SCRIPT_TS -> advanceScript()
             STATE_STYLE -> advanceStyle()
             STATE_INTERPOLATION -> advanceInterpolation()
             STATE_TAG, STATE_CLOSING_TAG, STATE_SCRIPT_OPEN, STATE_STYLE_OPEN -> advanceTag()
@@ -199,7 +199,14 @@ class VueLexer : LexerBase() {
 
             c == '>' -> {
                 when (state) {
-                    STATE_SCRIPT_OPEN -> state = STATE_SCRIPT
+                    STATE_SCRIPT_OPEN -> {
+                        // 读取开始标签的 lang 属性：ts/tsx 走 TypeScript 行，其余走 JavaScript 行。
+                        val source = buffer.toString()
+                        val tagStart = source.lastIndexOf("<script", offset, ignoreCase = true)
+                        val openTag = if (tagStart >= 0) source.substring(tagStart, offset) else ""
+                        val isTypeScript = Regex("""(?i)\blang\s*=\s*["']?tsx?["']?""").containsMatchIn(openTag)
+                        state = if (isTypeScript) STATE_SCRIPT_TS else STATE_SCRIPT
+                    }
                     STATE_STYLE_OPEN -> state = STATE_STYLE
                     else -> state = STATE_TEMPLATE
                 }
@@ -294,8 +301,10 @@ class VueLexer : LexerBase() {
             while (i < endOffset && isIdentifierPart(buffer[i])) i++
             val text = buffer.substring(offset, i)
             val type = when {
-                text in VueKeywords.KEYWORDS -> VueTokenTypes.KEYWORD
                 text in VueKeywords.CONSTANTS -> VueTokenTypes.CONSTANT
+                text in VueKeywords.JS_KEYWORDS -> VueTokenTypes.KEYWORD
+                state == STATE_SCRIPT_TS && text in VueKeywords.TS_KEYWORDS -> VueTokenTypes.KEYWORD
+                state == STATE_SCRIPT_TS && text in VueKeywords.TS_TYPES -> VueTokenTypes.TYPE_NAME
                 else -> VueTokenTypes.IDENTIFIER
             }
             emit(type, i)
@@ -522,7 +531,8 @@ class VueLexer : LexerBase() {
         const val STATE_SCRIPT_OPEN = 3
         const val STATE_STYLE_OPEN = 4
         const val STATE_TAG = 5
-        const val STATE_CLOSING_TAG = 6
-        const val STATE_INTERPOLATION = 7
+    const val STATE_CLOSING_TAG = 6
+    const val STATE_INTERPOLATION = 7
+    const val STATE_SCRIPT_TS = 8
     }
 }

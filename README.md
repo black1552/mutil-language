@@ -37,13 +37,23 @@ The full description, requirements and limitations live in [docs/DETAIL.md](docs
 - **Vue** — a built-in Vue single-file component language provided by this plugin:
   `.vue` file type, syntax highlighting for template / `<script>` / `<style>`, comments,
   braces, colour settings page and code intelligence from
-  [Vue language server](https://github.com/vuejs/language-tools) 2.2.10 (Volar). Vue
-  template tag / attribute / attribute-value colours follow the IDE's HTML/JSX colours, so
-  `<div class="...">` in a `.vue` file looks the same as `div` in JSX. No separate Vue plugin
-  is required. Volar starts together with the TypeScript language service (JS and TS share a
-  single `typescript-language-server`). If the official Vue plugin or the third-party
-  **Vue Lite** plugin is also enabled, disable it (or one of the Vue servers) to avoid
-  duplicate `.vue` handling.
+  [Vue language server](https://github.com/vuejs/language-tools) 3.4.1 (Volar, hybrid mode).
+  The plugin ships a small Node bridge (`web/vueBridge.mjs`) that connects Volar to a
+  tsserver loaded with `@vue/typescript-plugin`, so component prop metadata, template
+  hover/completion, semantic tokens and template expressions work through LSP4IJ. Vue
+  template tags keep the IDE's HTML/JSX colours, while imported components are recognised
+  and coloured (teal); native `<div>` tags are unchanged. Vue script code automatically
+  follows JavaScript or TypeScript according to `<script lang="ts">`; imported functions
+  (blue), variables/constants (purple italic), components (teal) and types are coloured by
+  their declaration kind, and template attribute expressions use the same semantic colours
+  (e.g. `:locale="locales[language]"`, `@click="syncMemberPermissions"`). Simple references
+  in bound attributes / interpolations that are neither imported nor declared in the Vue
+  file get a warning. A status-bar indicator shows the running services (for example
+  `Vue 3.4.1 + TS 5.6.3`) and clicking it lists them. Volar uses the project's TypeScript
+  (falling back to the global one) and starts together with the TypeScript language service
+  (JS and TS share one `typescript-language-server`). No separate Vue plugin is required.
+  If the official Vue plugin or the third-party **Vue Lite** plugin is also enabled,
+  disable it (or one of the Vue servers) to avoid duplicate `.vue` handling.
 - **Clickable usage counts** above Go and PHP declarations (`在用 N`), implemented with the
   platform's stable `InlayModel` API (no deprecated or experimental inlay API usage);
   clicking shows the usages.
@@ -75,10 +85,12 @@ The full description, requirements and limitations live in [docs/DETAIL.md](docs
   the `LUA_LANGUAGE_SERVER` environment variable).
 - **JavaScript / TypeScript**: `npm install -g typescript@6.0.3 typescript-language-server@6.1.0`
   and an IDE with the JavaScript plugin available (bundled in IntelliJ IDEA / WebStorm).
-- **Vue**: Node.js and `npm install -g @vue/language-server@2.2.10 typescript@6.0.3`. The
-  plugin provides the Vue language and `.vue` file type itself; **no separate Vue plugin is
-  required**. If the official Vue plugin or Vue Lite is also installed, disable it (or one
-  of the Vue servers) to avoid duplicates.
+- **Vue**: Node.js 22.22.2+ and `npm install -g @vue/language-server@3.4.1 typescript@6.0.3`.
+  A project-local `node_modules/typescript` is used automatically when present (recommended;
+  it is what `Vue 3.4.1 + TypeScript 5.6.3` shows in the status bar). The plugin provides the
+  Vue language and `.vue` file type itself; **no separate Vue plugin is required**. If the
+  official Vue plugin or Vue Lite is also installed, disable it (or one of the Vue servers)
+  to avoid duplicates.
 - **LSP4IJ** — installed automatically from the Marketplace; install it first when
   installing from disk.
 - An IntelliJ-based IDE from build 251 (2025.1) onwards.
