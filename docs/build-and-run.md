@@ -60,7 +60,7 @@ plugin keeps loading after IDE updates instead of being disabled by every releas
 ## Commands
 
 ```bash
-./gradlew buildPlugin   # build/distributions/multi-language-0.3.0.zip
+./gradlew buildPlugin   # build/distributions/multi-language-0.4.1.zip
 ./gradlew runIde        # sandbox IDE with this plugin + LSP4IJ preinstalled
 ./gradlew test          # lexer tests
 ./gradlew verifyPlugin  # JetBrains plugin verifier (downloads IDEs to verify against)
@@ -92,7 +92,7 @@ Stop the IDE to end the Gradle task.
    Without it this plugin will not enable, because it declares a hard dependency.
 2. `./gradlew buildPlugin`.
 3. **Settings | Plugins | ⚙ | Install Plugin from Disk...** and pick
-   `build/distributions/multi-language-0.3.0.zip`.
+   `build/distributions/multi-language-0.4.1.zip`.
 4. Restart the IDE.
 5. Configure, if anything needs configuring, in **Settings | Languages & Frameworks | Go**.
 

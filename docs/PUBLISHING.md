@@ -21,7 +21,7 @@ upload script; the account, the vendor page and the review stay with the owner.
 ```bat
 set JAVA_HOME=C:\Users\black\.jdks\temurin-21.0.13.1
 gradlew.bat buildPlugin
-rem -> build\distributions\multi-language-0.3.0.zip
+rem -> build\distributions\multi-language-0.4.1.zip
 ```
 
 The plugin descriptor must satisfy the Marketplace rules:
@@ -39,7 +39,7 @@ The plugin descriptor must satisfy the Marketplace rules:
 $env:MARKETPLACE_TOKEN = "<permanent token>"
 node scripts/upload-to-marketplace.mjs
 # or point at a specific archive:
-node scripts/upload-to-marketplace.mjs build/distributions/multi-language-0.3.0.zip
+node scripts/upload-to-marketplace.mjs build/distributions/multi-language-0.4.1.zip
 ```
 
 The script posts the zip to `https://plugins.jetbrains.com/plugin/uploadPlugin`. A successful

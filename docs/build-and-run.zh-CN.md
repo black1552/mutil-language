@@ -49,7 +49,7 @@ platformVersion=2025.2.3
 ## 命令
 
 ```bash
-./gradlew buildPlugin   # build/distributions/multi-language-0.3.0.zip
+./gradlew buildPlugin   # build/distributions/multi-language-0.4.1.zip
 ./gradlew runIde        # sandbox IDE with this plugin + LSP4IJ preinstalled
 ./gradlew test          # lexer tests
 ./gradlew verifyPlugin  # JetBrains plugin verifier (downloads IDEs to verify against)
@@ -75,7 +75,7 @@ platformVersion=2025.2.3
 
 1. 先安装 **LSP4IJ**：**Settings | Plugins | Marketplace**，搜索 `LSP4IJ` 并安装。没有它，本插件无法启用，因为它声明了硬依赖。
 2. `./gradlew buildPlugin`。
-3. **Settings | Plugins | ⚙ | Install Plugin from Disk...**，选择 `build/distributions/multi-language-0.3.0.zip`。
+3. **Settings | Plugins | ⚙ | Install Plugin from Disk...**，选择 `build/distributions/multi-language-0.4.1.zip`。
 4. 重启 IDE。
 5. 如有需要，在 **Settings | Languages & Frameworks | Go** 中配置。
 

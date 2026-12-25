@@ -16,7 +16,7 @@
 ```bat
 set JAVA_HOME=C:\Users\black\.jdks\temurin-21.0.13.1
 gradlew.bat buildPlugin
-rem -> build\distributions\multi-language-0.3.0.zip
+rem -> build\distributions\multi-language-0.4.1.zip
 ```
 
 插件描述符必须满足 Marketplace 的规则：
@@ -34,7 +34,7 @@ rem -> build\distributions\multi-language-0.3.0.zip
 $env:MARKETPLACE_TOKEN = "<permanent token>"
 node scripts/upload-to-marketplace.mjs
 # or point at a specific archive:
-node scripts/upload-to-marketplace.mjs build/distributions/multi-language-0.3.0.zip
+node scripts/upload-to-marketplace.mjs build/distributions/multi-language-0.4.1.zip
 ```
 
 脚本会把 zip POST 到 `https://plugins.jetbrains.com/plugin/uploadPlugin`。HTTP 200 成功时，响应体会返回插件/更新标识符。如果插件尚不存在，请先在控制面板中创建一次，然后重新上传（或者首个版本使用控制面板的上传按钮，后续版本再用脚本）。
