@@ -52,6 +52,9 @@ The full description, requirements and limitations live in [docs/DETAIL.md](docs
   `Vue 3.4.1 + TS 5.6.3`) and clicking it lists them. Volar uses the project's TypeScript
   (falling back to the global one) and starts together with the TypeScript language service
   (JS and TS share one `typescript-language-server`). No separate Vue plugin is required.
+  **Ctrl+B / Go to Declaration** works for imports, script and template references and Vue
+  component tags: the bridge answers definition requests directly from the Vue-aware
+  tsserver (Volar 3.x hybrid mode delegates these to the TypeScript service).
   If the official Vue plugin or the third-party **Vue Lite** plugin is also enabled,
   disable it (or one of the Vue servers) to avoid duplicate `.vue` handling.
 - **Clickable usage counts** above Go and PHP declarations (`在用 N`), implemented with the

@@ -26,7 +26,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const argv = process.argv.slice(2);
 function getArg(name, def = null) {
@@ -227,9 +227,114 @@ function sendTsRequest(id, command, args) {
       sendTsResponseToVolar(id, null);
     }
   }, 120000);
-  pendingTsRequests.set(sequence, { id, timer });
+  pendingTsRequests.set(sequence, { kind: 'volar', id, timer });
   debug(`TS REQ ${sequence} ${command} ${JSON.stringify(args)?.slice(0, 240)}`);
   tsserver.stdin.write(JSON.stringify({ seq: sequence, type: 'request', command, arguments: args }) + '\n');
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ctrl+B（Go to Declaration / Definition / Type Definition / Implementation）
+//
+// Volar 3.4.1 的 LSP 定义请求返回空列表（在混合模式下，跨脚本/模板的定义由带
+// @vue/typescript-plugin 的 tsserver 提供，VSCode 的 TS 扩展直接负责这一部分）。
+// LSP4IJ 的 GotoDeclarationHandler 只会发送 `textDocument/definition` 并等待响应，因此
+// 这里直接拦截定义类请求，向 tsserver 查询后转换成 LSP Location[] 返回。
+// ---------------------------------------------------------------------------------------------
+const NAVIGATION_METHODS = new Map([
+  ['textDocument/definition', 'definition'],
+  ['textDocument/declaration', 'definition'],
+  ['textDocument/typeDefinition', 'typeDefinition'],
+  ['textDocument/implementation', 'implementation'],
+]);
+
+function writeLspResponse(id, result) {
+  try {
+    writeLsp(process.stdout, { jsonrpc: '2.0', id, result });
+  } catch (error) {
+    debug(`cannot write LSP response: ${error}`);
+  }
+}
+
+function sendTsNavigationRequest(lspId, command, args) {
+  const sequence = ++tsSequence;
+  // 定义请求必须有上限，否则 tsserver 未就绪时 Ctrl+B 会一直显示“正在解析引用…”。
+  const timer = setTimeout(() => {
+    if (pendingTsRequests.delete(sequence)) {
+      debug(`tsserver navigation timeout: ${command}`);
+      writeLspResponse(lspId, []);
+    }
+  }, 30000);
+  pendingTsRequests.set(sequence, { kind: 'lsp', lspId, timer });
+  debug(`TS NAV REQ ${sequence} ${command} ${JSON.stringify(args)?.slice(0, 200)}`);
+  tsserver.stdin.write(JSON.stringify({ seq: sequence, type: 'request', command, arguments: args }) + '\n');
+}
+
+function tsLocationToLsp(location) {
+  if (!location || typeof location !== 'object') return null;
+  const file = location.file ?? location.fileName;
+  const start = location.start ?? location.targetSelectionRange?.start ?? location.targetRange?.start;
+  const end = location.end ?? location.targetSelectionRange?.end ?? location.targetRange?.end;
+  if (!file || !start || !end) return null;
+  let uri;
+  try {
+    uri = pathToFileURL(path.resolve(file)).href;
+  } catch {
+    return null;
+  }
+  // tsserver 的 line/offset 从 1 开始；LSP 的 line/character 从 0 开始。
+  const line = Math.max(0, Number(start.line) - 1);
+  const character = Math.max(0, Number(start.offset) - 1);
+  const endLine = Math.max(0, Number(end.line) - 1);
+  const endCharacter = Math.max(0, Number(end.offset) - 1);
+  return {
+    uri,
+    range: {
+      start: { line, character },
+      end: { line: endLine, character: endCharacter },
+    },
+  };
+}
+
+function tsNavigationResponseToLsp(body) {
+  const items = Array.isArray(body)
+    ? body
+    : Array.isArray(body?.definitions)
+      ? body.definitions
+      : [];
+  const seen = new Set();
+  const locations = [];
+  for (const item of items) {
+    const location = tsLocationToLsp(item);
+    if (!location) continue;
+    const key = `${location.uri}:${location.range.start.line}:${location.range.start.character}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    locations.push(location);
+  }
+  return locations;
+}
+
+function handleNavigationRequest(message) {
+  if (!message || message.id === undefined || typeof message.method !== 'string') return false;
+  const command = NAVIGATION_METHODS.get(message.method);
+  if (!command) return false;
+  const params = message.params ?? {};
+  const file = filePathFromUri(params.textDocument?.uri);
+  const position = params.position;
+  if (!file || !position || typeof position.line !== 'number' || typeof position.character !== 'number') {
+    writeLspResponse(message.id, []);
+    return true;
+  }
+  if (!isMirroredDocument(file)) {
+    writeLspResponse(message.id, []);
+    return true;
+  }
+  sendTsNavigationRequest(message.id, command, {
+    file: path.resolve(file),
+    line: position.line + 1,
+    offset: position.character + 1,
+  });
+  return true;
 }
 
 // tsserver 的 stdout 是 Content-Length 帧，但 stdin 需要按行分隔的 JSON。
@@ -239,6 +344,15 @@ makeLspReader(tsserver.stdout, (message) => {
     if (!pending) return;
     pendingTsRequests.delete(message.request_seq);
     clearTimeout(pending.timer);
+    if (pending.kind === 'lsp') {
+      const body = message.success ? tsNavigationResponseToLsp(message.body) : [];
+      debug(
+        `TS NAV RESP ${message.request_seq} ${message.command} success=${message.success} ` +
+          `locations=${body.length} message=${message.message ?? ''}`,
+      );
+      writeLspResponse(pending.lspId, body);
+      return;
+    }
     if (debugEnabled && (message.command?.startsWith?.('_vue:') || !message.success)) {
       debug(
         `TS RESP ${message.request_seq} ${message.command} success=${message.success} ` +
@@ -358,6 +472,8 @@ makeLspReader(process.stdin, (message) => {
     shutdown(0);
     return;
   }
+  // 定义类请求交给 tsserver（Volar 3.x 混合模式不提供这些请求的结果）。
+  if (handleNavigationRequest(message)) return;
   mirrorDocumentNotification(message);
   try {
     writeLsp(volar.stdin, message);

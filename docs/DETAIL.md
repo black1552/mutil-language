@@ -158,6 +158,14 @@ the `*.vue` file name pattern.
 * **Status bar**: `WebLanguageStatusBarWidgetFactory` adds a `Vue 3.4.1 + TS 5.6.3` style
   indicator for Vue files (and the TypeScript server for JS/TS files). Clicking lists
   “当前文件上运行的语言服务”, including the TypeScript language server when running.
+* **Ctrl+B / Go to Declaration**: Volar 3.4.1 in hybrid mode returns no LSP definition
+  results (the TypeScript service owns that feature). The bridge therefore intercepts
+  `textDocument/definition` / `declaration` / `typeDefinition` / `implementation` requests
+  and answers them from the Vue-aware tsserver (`definition`, `typeDefinition`,
+  `implementation` commands), converting its `file`/`start`/`end` results to LSP
+  `Location[]`. This covers imported functions/constants, script and template references,
+  local declarations, and Vue component tags (`.vue` components and globally registered
+  component types).
 
 If you previously added Vue's LSP4IJ template server (a user-defined "Vue.js Language
 Server" mapping `*.vue`), disable it in **Settings | Languages & Frameworks | Language

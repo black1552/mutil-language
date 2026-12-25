@@ -68,6 +68,7 @@ IDE 现有 JavaScript 插件的语言会映射到 [typescript-language-server](h
 * **模板属性**：绑定属性与插值里的导入/本地标识符（`:locale="locales[language]"`、`@click="syncMemberPermissions"`、`{{ dimension.label }}`）采用与声明相同的语义颜色。
 * **未解析引用警告**：`VueUnresolvedReferenceAnnotator` 对绑定属性（`:`、`@`、`v-bind`、`v-on`、`v-if`、`v-show`、`v-model`、`v-html`、`v-text`、`v-memo`）和插值中的**简单标识符 / 成员路径**检查：如果它既没有 import，也没有在 `<script setup>` 中声明，就给出警告。内联 `defineProps<{…}>` 属性、`v-for` 别名、`v-slot` 别名、`defineModel` 变量与常见全局对象会被识别为已解析。该检查刻意保守：`defineProps<外部类型>()` / 运行时对象 props 的文件、Options API 文件以及复杂表达式（运算符、调用、三元、对象字面量等）会被跳过，以免误报。
 * **状态栏**：`WebLanguageStatusBarWidgetFactory` 为 Vue 文件显示 `Vue 3.4.1 + TS 5.6.3` 这样的指示（JS/TS 文件显示 TypeScript 服务）。点击后弹出“当前文件上运行的语言服务”，运行中的 TypeScript 语言服务也会列出。
+* **Ctrl+B / 转到声明**：Volar 3.4.1 混合模式下不会返回 LSP 定义结果（该能力由 TypeScript 服务负责）。桥接脚本因此拦截 `textDocument/definition` / `declaration` / `typeDefinition` / `implementation` 请求，向带 Vue 插件的 tsserver 发送 `definition` / `typeDefinition` / `implementation` 命令，并把它的 `file`/`start`/`end` 结果转换为 LSP `Location[]`。覆盖导入的函数/常量、脚本与模板引用、本地声明，以及 Vue 组件标签（`.vue` 组件与全局注册的组件类型）。
 
 如果你之前添加过 Vue 的 LSP4IJ 模板服务器（一个用户自定义的 "Vue.js Language Server"，映射 `*.vue`），请在 **Settings | Languages & Frameworks | Language Servers** 中禁用；使用桥接的是本插件自己的 `vue-language-server` 条目。
 
